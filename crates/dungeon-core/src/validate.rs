@@ -10,6 +10,8 @@ mod music;
 mod screens;
 mod text;
 
+pub use text::wrap;
+
 use crate::model::{Cell, Project};
 
 /// An editor tab, as the place of a problem.

@@ -2,7 +2,7 @@
 //!
 //! All operations clip to the image, so a coordinate outside it changes nothing.
 
-use crate::model::{Palette, Pixels, TRANSPARENT};
+use crate::model::{Hud, Palette, Pixels, TRANSPARENT};
 
 /// A pixel position: column and row. Can be outside the image.
 pub type Point = (i32, i32);
@@ -151,6 +151,83 @@ pub fn scroll_up(img: &mut Pixels) {
     }
 }
 
+/// Move the image `dx` pixels right and `dy` pixels down. Pixels that move out are lost;
+/// new pixels are `fill`.
+pub fn shift(img: &mut Pixels, dx: isize, dy: isize, fill: u8) {
+    let (w, h) = (img.width(), img.height());
+    let old = img.clone();
+    for y in 0..h {
+        for x in 0..w {
+            let from = x
+                .checked_add_signed(-dx)
+                .zip(y.checked_add_signed(-dy))
+                .and_then(|(sx, sy)| old.get(sx, sy));
+            img.set(x, y, from.unwrap_or(fill));
+        }
+    }
+}
+
+/// Make the other frame pieces of the same kind from piece `k`: a corner makes all four
+/// corners, an edge all four edges, by mirror and transpose. Pieces are numbered as in
+/// [`Hud::frame`]: 0 top-left, 1 top, 2 top-right, 3 left, 4 right, 5 bottom-left,
+/// 6 bottom, 7 bottom-right. Does nothing for a missing piece or a non-square tile.
+pub fn mirror_frame(hud: &mut Hud, k: usize) {
+    let Some(src) = hud.frame.get(k).cloned() else {
+        return;
+    };
+    if src.width() != src.height() || hud.frame.len() < 8 {
+        return;
+    }
+
+    let h = |mut p: Pixels| {
+        mirror(&mut p);
+        p
+    };
+    let v = |mut p: Pixels| {
+        flip(&mut p);
+        p
+    };
+    let t = |mut p: Pixels| {
+        rotate(&mut p);
+        mirror(&mut p);
+        p
+    };
+
+    let set: [(usize, Pixels); 4] = if matches!(k, 0 | 2 | 5 | 7) {
+        let tl = match k {
+            0 => src,
+            2 => h(src),
+            5 => v(src),
+            _ => h(v(src)),
+        };
+        [
+            (0, tl.clone()),
+            (2, h(tl.clone())),
+            (5, v(tl.clone())),
+            (7, h(v(tl))),
+        ]
+    } else {
+        let top = match k {
+            1 => src,
+            6 => v(src),
+            3 => t(src),
+            _ => t(h(src)),
+        };
+        [
+            (1, top.clone()),
+            (6, v(top.clone())),
+            (3, t(top.clone())),
+            (4, h(t(top))),
+        ]
+    };
+
+    for (i, p) in set {
+        if let Some(slot) = hud.frame.get_mut(i) {
+            *slot = p;
+        }
+    }
+}
+
 /// The palette slot whose 8-bit colour is closest to `rgb`, by squared distance.
 #[must_use]
 pub fn nearest(palette: &Palette, max: u8, rgb: [u8; 3]) -> u8 {
@@ -245,6 +322,44 @@ pub fn to_rgba(img: &Pixels, palette: &Palette, max: u8) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Shift moves pixels and fills the gap; pixels that move out are lost.
+    #[test]
+    fn shift_fills() {
+        let mut img = Pixels(vec!["12".into(), "34".into()]);
+        shift(&mut img, 1, 0, 0);
+        assert_eq!(img.0, ["01", "03"]);
+        shift(&mut img, 0, -1, 9);
+        assert_eq!(img.0, ["03", "99"]);
+    }
+
+    /// A corner makes four mirrored corners; an edge makes four edges, the side edges
+    /// transposed.
+    #[test]
+    fn mirror_frame_pieces() {
+        let corner = Pixels(vec!["12".into(), "34".into()]);
+        let mut hud = Hud {
+            bg: Pixels::filled(2, 2, 0),
+            frame: vec![Pixels::filled(2, 2, 0); 8],
+            arrow: Pixels::filled(2, 2, 0),
+        };
+        hud.frame[2] = corner;
+        mirror_frame(&mut hud, 2);
+        assert_eq!(hud.frame[0].0, ["21", "43"]);
+        assert_eq!(hud.frame[2].0, ["12", "34"]);
+        assert_eq!(hud.frame[5].0, ["43", "21"]);
+        assert_eq!(hud.frame[7].0, ["34", "12"]);
+
+        hud.frame[1] = Pixels(vec!["56".into(), "78".into()]);
+        mirror_frame(&mut hud, 1);
+        assert_eq!(hud.frame[6].0, ["78", "56"]);
+        assert_eq!(hud.frame[3].0, ["57", "68"]);
+        assert_eq!(hud.frame[4].0, ["75", "86"]);
+
+        let before = hud.clone();
+        mirror_frame(&mut hud, 4);
+        assert_eq!(hud, before, "an edge made from the others gives them back");
+    }
 
     /// A 3 by 3 image with all different pixels.
     fn sample() -> Pixels {

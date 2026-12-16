@@ -4,7 +4,7 @@
 //! The screen is [`SCREEN_PX_W`] by [`SCREEN_PX_H`] pixels: 32 by 28 HUD tiles of 8 by 8.
 //! The 128 by 96 view fills the top 24 tile rows at twice its size.
 
-use crate::game::{Lineup, Mini, Overlay, Pose, Run, Tile, View};
+use crate::game::{Lineup, Mini, Overlay, Pose, Run, Tile, TileMap, View};
 use crate::model::{CellKind, Facing, Font, Palette, Pixels, Project, TRANSPARENT};
 use crate::screens::{SCREEN_H, SCREEN_W};
 
@@ -459,8 +459,13 @@ fn mark_facing(c: &mut Canvas, x: usize, r: usize, face: Facing) {
     }
 }
 
-/// Draw the HUD tiles over the picture.
+/// Draw the HUD tiles of `view`.
 fn draw_hud(p: &Project, view: &View, max: u8, c: &mut Canvas) {
+    draw_tiles(p, &view.hud, max, c);
+}
+
+/// Draw the tiles of `map` in the HUD palette. Holes stay as they are.
+fn draw_tiles(p: &Project, map: &TileMap, max: u8, c: &mut Canvas) {
     let Some(pal) = p.palette(&p.hud_palette).or_else(|| p.palettes.first()) else {
         return;
     };
@@ -468,7 +473,7 @@ fn draw_hud(p: &Project, view: &View, max: u8, c: &mut Canvas) {
     for ty in 0..SCREEN_H {
         for tx in 0..SCREEN_W {
             let at = (tx * 8, ty * 8);
-            match view.hud.get(tx, ty) {
+            match map.get(tx, ty) {
                 Tile::Hole => {}
                 Tile::Bg => c.blit(&p.hud.bg, pal, max, at, 1),
                 Tile::Glyph(ch) => {
@@ -486,6 +491,24 @@ fn draw_hud(p: &Project, view: &View, max: u8, c: &mut Canvas) {
             }
         }
     }
+}
+
+/// The top-left `cols` by `rows` tiles of `map` in the HUD palette, as RGBA bytes of
+/// `cols * 8` by `rows * 8` pixels. Holes are black. The size is cut to the screen.
+#[must_use]
+pub fn tiles_rgba(p: &Project, map: &TileMap, cols: usize, rows: usize) -> Vec<u8> {
+    let (cols, rows) = (cols.min(SCREEN_W), rows.min(SCREEN_H));
+    let mut full = Canvas::new(SCREEN_PX_W, SCREEN_PX_H);
+    draw_tiles(p, map, p.limits.color_max(), &mut full);
+
+    let row_bytes = cols * 8 * 4;
+    let mut out = Vec::with_capacity(row_bytes * rows * 8);
+    for y in 0..rows * 8 {
+        let start = y * SCREEN_PX_W * 4;
+        out.extend_from_slice(full.px.get(start..start + row_bytes).unwrap_or(&[]));
+    }
+
+    out
 }
 
 /// Draw one minimap tile.

@@ -1,5 +1,6 @@
 //! The editor tabs.
 
+mod font;
 mod game;
 mod items;
 mod kinds;
@@ -9,6 +10,7 @@ mod music;
 mod npcs;
 mod objects;
 mod palettes;
+mod screens;
 mod sounds;
 mod themes;
 
@@ -42,27 +44,12 @@ pub struct TabsUi {
     sounds: sounds::SoundsUi,
     /// The Music tab.
     music: music::MusicUi,
+    /// The Font & HUD tab.
+    font: font::FontUi,
+    /// The Screens tab.
+    screens: screens::ScreensUi,
     /// The test play window.
     pub play: PlayWindow,
-}
-
-/// Whether the editor has the tab yet.
-#[must_use]
-pub fn is_available(tab: Tab) -> bool {
-    matches!(
-        tab,
-        Tab::Game
-            | Tab::Levels
-            | Tab::Themes
-            | Tab::Monsters
-            | Tab::Props
-            | Tab::Npcs
-            | Tab::Decor
-            | Tab::Items
-            | Tab::Sounds
-            | Tab::Music
-            | Tab::Palettes
-    )
 }
 
 /// Draw the active tab.
@@ -95,8 +82,7 @@ pub fn show(
         Tab::Items => items::show(ui, state, &mut tabs.items),
         Tab::Sounds => sounds::show(ui, state, &mut tabs.sounds, audio),
         Tab::Music => music::show(ui, state, &mut tabs.music, audio),
-        _ => {
-            ui.label("This tab is not available yet.");
-        }
+        Tab::Font => font::show(ui, state, tex, &mut tabs.font),
+        Tab::Screens => screens::show(ui, state, &mut tabs.screens),
     }
 }

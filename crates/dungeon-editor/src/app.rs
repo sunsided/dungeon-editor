@@ -206,7 +206,7 @@ fn menu_bar(ui: &mut egui::Ui, state: &mut State, tabs: &mut TabsUi) {
 /// The tab bar, with a problem count on tabs that have problems.
 fn tab_bar(ui: &mut egui::Ui, state: &mut State) {
     ui.horizontal_wrapped(|ui| {
-        for tab in TABS.into_iter().filter(|&t| tabs::is_available(t)) {
+        for tab in TABS {
             let count = state.problems.iter().filter(|d| d.loc.tab == tab).count();
             let label = widgets::with_count(tab_name(tab), count);
             if ui.selectable_label(state.tab == tab, label).clicked() {

@@ -224,6 +224,12 @@ impl Engine<'_> {
 
     /// The status screen: experience, attack, defence and equipment.
     async fn status_screen(&mut self) {
+        self.draw_status_screen();
+        self.wait_ok().await;
+    }
+
+    /// Draw the status screen with all its fields.
+    pub(super) fn draw_status_screen(&mut self) {
         let p = self.p;
         self.draw_screen("status");
         self.draw_status();
@@ -246,7 +252,6 @@ impl Engine<'_> {
             .map_or("", |g| g.name.as_str());
         self.field_text('r', weapon);
         self.field_text('o', armor);
-        self.wait_ok().await;
     }
 
     /// The pause menu: map, items, status and save.
