@@ -122,6 +122,21 @@ mod tests {
         }
     }
 
+    /// Writing the same text again changes nothing, so the editor keeps its focused buffer
+    /// across frames, also with trailing blanks and empty rows.
+    #[test]
+    fn replace_is_idempotent() {
+        let p = crate::io::import_upstream_json(include_str!(
+            "../../../../tests/fixtures/default.json"
+        ))
+        .expect("the sample imports");
+        for name in super::super::SCREEN_NAMES {
+            let buf = format!("{}  \n\n \n", section_rows(&p.screens, name).join("\n"));
+            let once = replace_section(&p.screens, name, &buf);
+            assert_eq!(replace_section(&once, name, &buf), once, "screen {name}");
+        }
+    }
+
     /// Replacing a section keeps the head, the other section and its comment.
     #[test]
     fn replaces_section() {

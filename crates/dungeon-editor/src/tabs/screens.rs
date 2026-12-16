@@ -16,7 +16,10 @@ const SCALE: f32 = 2.0;
 
 /// The layout characters that are not fields, with what they draw.
 const KEYS: [(&str, &str); 4] = [
-    ("v", "the 3D view (the top 32 by 24 tiles, on every screen)"),
+    (
+        "v",
+        "the 3D view: the top 24 rows, full width, on every screen",
+    ),
     ("m", "the minimap (up to 16 by 16)"),
     ("# @", "frames: each group outlines a rectangle"),
     ("A-Z 0-9 !'+,-./:>?", "text, drawn as it is"),
