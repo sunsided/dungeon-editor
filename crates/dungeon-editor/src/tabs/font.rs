@@ -207,7 +207,7 @@ fn sheet_char(x: f32, y: f32) -> Option<char> {
         .filter(|&c| c != ' ')
 }
 
-/// The text, shadow and background slots of the font.
+/// The text and shadow slots of the font.
 fn colours(ui: &mut egui::Ui, state: &mut State) {
     let font = &mut state.project.font;
     let mut changed = false;
@@ -228,9 +228,6 @@ fn colours(ui: &mut egui::Ui, state: &mut State) {
             font.shadow = shadow;
             changed = true;
         }
-
-        ui.label("Background");
-        changed |= slot_combo(ui, "font_bg", &mut font.bg);
     });
     if changed {
         state.commit();

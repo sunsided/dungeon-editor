@@ -80,12 +80,15 @@ pub fn show(ui: &mut egui::Ui, state: &mut State, sui: &mut ScreensUi) {
     });
 }
 
-/// The text grid of the screen. A change applies at once.
+/// The text grid of the screen. A change applies at once. The text that the field keeps
+/// while it has the focus is dropped when the project changes under it, as by undo.
 fn editor(ui: &mut egui::Ui, state: &mut State, sui: &mut ScreensUi) {
+    let screens = &state.project.screens;
     let mut buf = sui
         .buf
         .take()
-        .unwrap_or_else(|| section_rows(&state.project.screens, sui.name).join("\n"));
+        .filter(|b| replace_section(screens, sui.name, b) == *screens)
+        .unwrap_or_else(|| section_rows(screens, sui.name).join("\n"));
     let r = ui.add(
         egui::TextEdit::multiline(&mut buf)
             .font(egui::TextStyle::Monospace)

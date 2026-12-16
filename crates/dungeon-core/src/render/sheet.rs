@@ -93,7 +93,8 @@ pub fn text_box(p: &Project, text: &str, lines: usize) -> Rgba {
     (SCREEN_W * 8, rows * 8, tiles_rgba(p, &map, SCREEN_W, rows))
 }
 
-/// Read the glyphs from a sheet image of `w` by `h` pixels. A sheet scaled up by a whole
+/// Read the glyphs from a sheet image of `w` by `h` pixels. A glyph starts one pixel from
+/// the left of its cell, as in the game and in the sheets of the original editor. A sheet scaled up by a whole
 /// factor reads too. The most common luminance is the background; pixels much brighter
 /// (on a dark background) or much darker (on a light one) are ink.
 ///
@@ -141,7 +142,7 @@ pub fn glyphs_from_sheet(
         let rows = (0..GLYPH)
             .map(|y| {
                 (0..GLYPH)
-                    .map(|x| if ink(cx + x, cy + y) { '1' } else { '0' })
+                    .map(|x| if ink(cx + x + 1, cy + y) { '1' } else { '0' })
                     .collect()
             })
             .collect();

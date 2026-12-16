@@ -106,6 +106,22 @@ mod tests {
         assert_eq!(section_rows(TEXT, "status"), Vec::<String>::new());
     }
 
+    /// Writing back the unchanged rows of a screen of the sample keeps every layout.
+    #[test]
+    fn sample_rewrite_keeps_layouts() {
+        let p = crate::io::import_upstream_json(include_str!(
+            "../../../../tests/fixtures/default.json"
+        ))
+        .expect("the sample imports");
+        let before = super::super::Layout::parse(&p.screens);
+        assert!(before.is_ok(), "the sample layouts parse");
+        for name in super::super::SCREEN_NAMES {
+            let rows = section_rows(&p.screens, name).join("\n");
+            let after = replace_section(&p.screens, name, &rows);
+            assert_eq!(super::super::Layout::parse(&after), before, "screen {name}");
+        }
+    }
+
     /// Replacing a section keeps the head, the other section and its comment.
     #[test]
     fn replaces_section() {

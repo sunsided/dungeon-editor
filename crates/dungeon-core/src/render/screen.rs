@@ -295,17 +295,14 @@ fn draw_big_text(font: &Font, pal: &Palette, max: u8, text: &str, y: usize, c: &
     let left = VIEW_W.saturating_sub(width) / 2;
     for (i, ch) in text.chars().enumerate() {
         if let Some(g) = font.glyphs.get(&ch) {
-            draw_glyph(g, font, pal, max, (left + i * 16, y), 2, false, c);
+            draw_glyph(g, font, pal, max, (left + i * 16, y), 2, c);
         }
     }
 }
 
-/// Draw one glyph at `at` with pixels `scale` big: set pixels in the text colour, a shadow
-/// below right, and with `solid` the background colour elsewhere.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "a drawing primitive: each argument is one property of the glyph"
-)]
+/// Draw one glyph at `at` with pixels `scale` big: set pixels in the text colour one pixel
+/// from the left of the tile, as the original does, and a shadow below right. Other pixels
+/// stay as they are.
 fn draw_glyph(
     g: &Pixels,
     font: &Font,
@@ -313,19 +310,17 @@ fn draw_glyph(
     max: u8,
     at: (usize, usize),
     scale: usize,
-    solid: bool,
     c: &mut Canvas,
 ) {
     let set = |x: usize, y: usize| g.get(x, y).is_some_and(|v| v != 0 && v != TRANSPARENT);
     for y in 0..8 {
         for x in 0..8 {
-            let shadow = x > 0 && y > 0 && set(x - 1, y - 1) && font.shadow.is_some();
-            let slot = if set(x, y) {
+            let ink = x >= 1 && set(x - 1, y);
+            let shadow = x >= 2 && y >= 1 && set(x - 2, y - 1) && font.shadow.is_some();
+            let slot = if ink {
                 Some(font.fg)
             } else if shadow {
                 font.shadow
-            } else if solid {
-                Some(font.bg)
             } else {
                 None
             };
@@ -479,7 +474,7 @@ fn draw_tiles(p: &Project, map: &TileMap, max: u8, c: &mut Canvas) {
                 Tile::Glyph(ch) => {
                     c.blit(&p.hud.bg, pal, max, at, 1);
                     if let Some(g) = p.font.glyphs.get(&ch) {
-                        draw_glyph(g, &p.font, pal, max, at, 1, false, c);
+                        draw_glyph(g, &p.font, pal, max, at, 1, c);
                     }
                 }
                 Tile::Frame(n) => {

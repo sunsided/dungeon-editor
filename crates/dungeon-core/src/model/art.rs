@@ -197,7 +197,8 @@ pub struct Font {
     pub fg: u8,
     /// The palette slot of the text shadow, or `None` for no shadow.
     pub shadow: Option<u8>,
-    /// The palette slot of the text background.
+    /// The palette slot of the text background, kept from the original project. The game
+    /// draws the HUD background tile behind text instead.
     pub bg: u8,
 }
 
