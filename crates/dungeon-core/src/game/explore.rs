@@ -90,6 +90,7 @@ impl<'p> Engine<'p> {
             if let Some(b) = self.battle_pending.take()
                 && !self.dead
             {
+                self.face_towards(b).await;
                 self.battle(b).await;
                 if !self.dead {
                     self.draw_explore_hud();
@@ -100,7 +101,13 @@ impl<'p> Engine<'p> {
             }
 
             self.minimap_update();
-            self.prompt = super::Prompt::Explore;
+            self.prompt = if self.dead {
+                super::Prompt::Dead
+            } else if self.map_open {
+                super::Prompt::Map
+            } else {
+                super::Prompt::Explore
+            };
             match self.press_or(IDLE_TICKS).await {
                 Some(b) => self.on_press(b).await,
                 None => self.idle(),
@@ -331,6 +338,12 @@ impl<'p> Engine<'p> {
 
     /// Turn to face the monster group `i`, then the battle starts.
     async fn engage(&mut self, i: usize) {
+        self.battle_pending = Some(i);
+        self.face_towards(i).await;
+    }
+
+    /// Turn, animated, to face object `i`, which stands next to the hero.
+    async fn face_towards(&mut self, i: usize) {
         let Some(o) = self.run.objects.get(i) else {
             return;
         };
@@ -346,7 +359,6 @@ impl<'p> Engine<'p> {
             _ => Facing::W,
         };
 
-        self.battle_pending = Some(i);
         if self.run.face.left() == want {
             self.turn(false).await;
         }

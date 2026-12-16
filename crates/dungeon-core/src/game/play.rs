@@ -115,3 +115,46 @@ pub fn write_save(path: &Path, run: &Run) -> std::io::Result<()> {
     std::fs::write(&tmp, text)?;
     std::fs::rename(&tmp, path)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::*;
+    use crate::game::Options;
+
+    /// A key held on the automap acts once, as a fresh press: it does not drink every potion.
+    #[test]
+    fn held_key_on_map_acts_once() {
+        let p = Rc::new(
+            crate::io::import_upstream_json(include_str!(
+                "../../../../tests/fixtures/default.json"
+            ))
+            .expect("the sample imports"),
+        );
+        let options = Options {
+            start: Some(p.start.clone()),
+            ai: false,
+            ..Options::default()
+        };
+        let mut player =
+            Player::new(Session::new(Rc::clone(&p), options).expect("the sample starts"));
+        player.session.poke(|r| {
+            r.stats.hp = 1;
+            r.items[0] = 5;
+        });
+        player.key(Button::Back, true);
+        player.key(Button::Back, false);
+        player.key(Button::Ok, true);
+        player.key(Button::Ok, false);
+        assert!(player.session.view().automap, "the map is open");
+
+        player.key(Button::Up, true);
+        for _ in 0..60 {
+            player.update(TICK);
+        }
+
+        let left = player.session.view().run.as_ref().map(|r| r.items[0]);
+        assert_eq!(left, Some(4), "one potion, not one per tick");
+    }
+}

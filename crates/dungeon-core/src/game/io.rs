@@ -95,33 +95,15 @@ impl Io {
         self.with(|s| s.events.push(event));
     }
 
-    /// Wait for a button press.
-    #[must_use]
-    pub fn press(&self) -> Wait {
-        self.wait(Waiting::Press)
-    }
-
-    /// Wait for a button press or for `ticks` ticks. Gives `None` when the time runs out.
-    #[must_use]
-    pub fn press_or(&self, ticks: u64) -> Wait {
-        let until = self.now().saturating_add(ticks);
-        self.wait(Waiting::PressOrTick(until))
-    }
-
-    /// Wait for `ticks` ticks. Presses stay queued for later.
-    #[must_use]
-    pub fn sleep(&self, ticks: u64) -> Wait {
-        let until = self.now().saturating_add(ticks);
-        self.wait(Waiting::Tick(until))
-    }
-
     /// Drop all queued presses, as the game does before it waits for a fresh one.
     pub fn flush(&self) {
         self.with(|s| s.inputs.clear());
     }
 
-    /// A wait of kind `waiting`.
-    fn wait(&self, waiting: Waiting) -> Wait {
+    /// A wait of kind `waiting`: [`Waiting::PressOrTick`] and [`Waiting::Tick`] hold the
+    /// tick to wait for.
+    #[must_use]
+    pub fn wait(&self, waiting: Waiting) -> Wait {
         Wait {
             shared: Rc::clone(&self.shared),
             waiting,
@@ -129,7 +111,18 @@ impl Io {
     }
 }
 
-/// A future that ends on a press, on a tick, or on both, as [`Waiting`] says.
+/// How a [`Wait`] ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WaitEnd {
+    /// A button was pressed.
+    Press(Button),
+    /// The tick came.
+    Time,
+    /// The driver queued pokes: the logic applies them and waits again.
+    Poked,
+}
+
+/// A future that ends on a press, on a tick, or on both, as [`Waiting`] says, and on pokes.
 pub struct Wait {
     /// The shared state.
     shared: Rc<RefCell<Shared>>,
@@ -138,14 +131,19 @@ pub struct Wait {
 }
 
 impl Future for Wait {
-    type Output = Option<Button>;
+    type Output = WaitEnd;
 
-    fn poll(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Option<Button>> {
+    fn poll(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<WaitEnd> {
         let mut s = self.shared.borrow_mut();
+        if !s.pokes.is_empty() {
+            s.waiting = Waiting::Nothing;
+            return Poll::Ready(WaitEnd::Poked);
+        }
+
         let takes_press = matches!(self.waiting, Waiting::Press | Waiting::PressOrTick(_));
         if takes_press && let Some(b) = s.inputs.pop_front() {
             s.waiting = Waiting::Nothing;
-            return Poll::Ready(Some(b));
+            return Poll::Ready(WaitEnd::Press(b));
         }
 
         let due = match self.waiting {
@@ -154,7 +152,7 @@ impl Future for Wait {
         };
         if due {
             s.waiting = Waiting::Nothing;
-            return Poll::Ready(None);
+            return Poll::Ready(WaitEnd::Time);
         }
 
         s.waiting = self.waiting;

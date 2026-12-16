@@ -223,6 +223,22 @@ impl Run {
             .position(|o| !o.gone && o.level == self.level && o.at == cell)
     }
 
+    /// Whether this run belongs to `project`: every index and kind it holds exists there.
+    /// A save from an older version of the game may not fit.
+    #[must_use]
+    pub fn fits(&self, project: &Project) -> bool {
+        let level_ok = |l: usize| l < project.levels.len();
+        level_ok(self.level)
+            && self.items.len() == project.consumables.len()
+            && self.maps.len() == project.levels.len()
+            && self
+                .objects
+                .iter()
+                .all(|o| level_ok(o.level) && project.kind(&o.kind).is_some())
+            && usize::from(self.weapon) < project.weapons.len().max(1)
+            && usize::from(self.armor) < project.armors.len().max(1)
+    }
+
     /// Add `n` to a count that stops at 99.
     pub fn give(count: &mut u8, n: u8) {
         *count = count.saturating_add(n).min(99);
@@ -248,6 +264,20 @@ mod tests {
         let text = novafile::serde::to_string(&run).expect("a run serialises");
         let back: Run = novafile::serde::from_str(&text).expect("a run parses back");
         assert_eq!(back, run);
+    }
+
+    /// A save fits the game it came from, and not a game with other items or levels.
+    #[test]
+    fn save_fits_only_its_game() {
+        let mut p = crate::io::import_upstream_json(include_str!(
+            "../../../../tests/fixtures/default.json"
+        ))
+        .expect("the sample imports");
+        let run = Run::new(&p, &p.start, 1);
+        assert!(run.fits(&p));
+
+        p.consumables.pop();
+        assert!(!run.fits(&p), "a consumable was removed");
     }
 
     /// The generator never sticks at 0.

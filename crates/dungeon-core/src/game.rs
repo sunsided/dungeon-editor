@@ -40,7 +40,7 @@ pub use play::{Player, read_save, write_save};
 pub use state::{Counters, LevelState, Obj, Run, Stats};
 pub use view::{Lineup, Mini, Motion, Overlay, Pose, Prompt, Tile, TileMap, View};
 
-use io::{Io, Shared, Waiting};
+use io::{Io, Shared, WaitEnd, Waiting};
 
 /// A button of the game pad.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -172,8 +172,9 @@ impl Session {
         }
 
         let layout = Layout::parse(&project.screens).map_err(StartError::Layout)?;
+        let save = options.save.clone().filter(|run| run.fits(&project));
         let shared = Rc::new(RefCell::new(Shared {
-            save: options.save.clone(),
+            save,
             ..Shared::default()
         }));
         let io = Io::new(Rc::clone(&shared));
@@ -363,33 +364,39 @@ impl<'p> Engine<'p> {
         self.io.with(|s| s.view = view);
     }
 
+    /// Publish, then wait as `waiting` says. Pokes that arrive while waiting are applied
+    /// and published at once; the wait then goes on. Gives the press, or `None` at the time.
+    async fn wait(&mut self, waiting: Waiting) -> Option<Button> {
+        loop {
+            self.publish();
+            let wait = self.io.wait(waiting);
+            match wait.await {
+                WaitEnd::Press(b) => {
+                    self.run.stir(b.code());
+                    return Some(b);
+                }
+                WaitEnd::Time => return None,
+                WaitEnd::Poked => {}
+            }
+        }
+    }
+
     /// Wait for a button press.
     async fn press(&mut self) -> Button {
-        self.publish();
-        let wait = self.io.press();
-        let b = wait.await.unwrap_or(Button::Ok);
-        self.run.stir(b.code());
-        b
+        self.wait(Waiting::Press).await.unwrap_or(Button::Ok)
     }
 
     /// Wait for a press, or `ticks` ticks.
     async fn press_or(&mut self, ticks: u64) -> Option<Button> {
-        self.publish();
-        let wait = self.io.press_or(ticks);
-        let b = wait.await;
-        if let Some(b) = b {
-            self.run.stir(b.code());
-        }
-
-        b
+        let until = self.io.now().saturating_add(ticks);
+        self.wait(Waiting::PressOrTick(until)).await
     }
 
     /// Wait for `ticks` ticks; presses stay queued.
     async fn sleep(&mut self, ticks: u64) {
         self.prompt = Prompt::Busy;
-        self.publish();
-        let wait = self.io.sleep(ticks);
-        wait.await;
+        let until = self.io.now().saturating_add(ticks);
+        self.wait(Waiting::Tick(until)).await;
     }
 
     /// Wait for Ok or Back. Other presses are dropped.

@@ -119,6 +119,10 @@ pub enum Prompt {
     Title,
     /// The hero walks around.
     Explore,
+    /// The automap is open: only fresh presses count.
+    Map,
+    /// The hero fell: Ok continues from the save or starts again.
+    Dead,
     /// A one-row menu waits for a choice.
     Menu {
         /// The entries.
