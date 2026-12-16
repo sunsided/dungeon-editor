@@ -206,18 +206,6 @@ fn draw_world(p: &Project, view: &View, run: &Run, now: u64, frame: &mut Frame) 
     render(&scene, camera, &sprites, frame);
 }
 
-/// The brightest palette slot: the colour of a hit flash.
-fn brightest(pal: &Palette) -> u8 {
-    (0..pal.colors.len())
-        .filter_map(|i| u8::try_from(i).ok())
-        .max_by_key(|&i| {
-            pal.colors
-                .get(usize::from(i))
-                .map_or(0, |c| c.iter().map(|&v| u32::from(v)).sum::<u32>())
-        })
-        .unwrap_or(0)
-}
-
 /// Draw the battle enemies large in front of the view.
 fn draw_lineup(p: &Project, lineup: &Lineup, pal: &Palette, frame: &mut Frame) {
     let Some(m) = p.monsters.iter().find(|m| m.id == lineup.kind) else {
@@ -225,7 +213,7 @@ fn draw_lineup(p: &Project, lineup: &Lineup, pal: &Palette, frame: &mut Frame) {
     };
     let n = lineup.foes.len().clamp(1, 3);
     let size = LINE_H[n - 1];
-    let flash = brightest(pal);
+    let flash = pal.brightest();
 
     for (i, foe) in lineup.foes.iter().enumerate().take(3) {
         let Some(pose) = foe else {

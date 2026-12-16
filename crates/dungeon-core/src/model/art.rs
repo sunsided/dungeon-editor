@@ -157,6 +157,19 @@ impl Palette {
             .collect()
     }
 
+    /// The brightest slot, by the sum of its channels: the colour of a hit flash.
+    #[must_use]
+    pub fn brightest(&self) -> u8 {
+        (0..self.colors.len())
+            .filter_map(|i| u8::try_from(i).ok())
+            .max_by_key(|&i| {
+                self.colors
+                    .get(usize::from(i))
+                    .map_or(0, |c| c.iter().map(|&v| u32::from(v)).sum::<u32>())
+            })
+            .unwrap_or(0)
+    }
+
     /// The slot that east and west walls show in place of `slot`.
     #[must_use]
     pub fn shaded(&self, slot: u8) -> u8 {

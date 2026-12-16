@@ -1,6 +1,12 @@
 //! The editor tabs.
 
+mod game;
+mod items;
+mod kinds;
 mod levels;
+mod monsters;
+mod npcs;
+mod objects;
 mod palettes;
 mod themes;
 
@@ -20,6 +26,16 @@ pub struct TabsUi {
     themes: themes::ThemesUi,
     /// The Palettes tab.
     palettes: palettes::PalettesUi,
+    /// The Game tab.
+    game: game::GameUi,
+    /// The Monsters tab.
+    monsters: monsters::MonstersUi,
+    /// The People tab.
+    npcs: npcs::NpcsUi,
+    /// The Props and Scenery tabs.
+    objects: objects::ObjectsUi,
+    /// The Items tab.
+    items: items::ItemsUi,
     /// The test play window.
     pub play: PlayWindow,
 }
@@ -27,7 +43,18 @@ pub struct TabsUi {
 /// Whether the editor has the tab yet.
 #[must_use]
 pub fn is_available(tab: Tab) -> bool {
-    matches!(tab, Tab::Levels | Tab::Themes | Tab::Palettes)
+    matches!(
+        tab,
+        Tab::Game
+            | Tab::Levels
+            | Tab::Themes
+            | Tab::Monsters
+            | Tab::Props
+            | Tab::Npcs
+            | Tab::Decor
+            | Tab::Items
+            | Tab::Palettes
+    )
 }
 
 /// Draw the active tab.
@@ -41,6 +68,17 @@ pub fn show(ui: &mut egui::Ui, state: &mut State, tex: &mut Textures, tabs: &mut
         }
         Tab::Themes => themes::show(ui, state, tex, &mut tabs.themes),
         Tab::Palettes => palettes::show(ui, state, tex, &mut tabs.palettes),
+        Tab::Game => {
+            game::show(ui, state, &mut tabs.game);
+            if std::mem::take(&mut tabs.game.play_title) {
+                tabs.play.start(&state.project, None);
+            }
+        }
+        Tab::Monsters => monsters::show(ui, state, tex, &mut tabs.monsters),
+        Tab::Npcs => npcs::show(ui, state, tex, &mut tabs.npcs),
+        Tab::Props => objects::show_props(ui, state, tex, &mut tabs.objects),
+        Tab::Decor => objects::show_decor(ui, state, tex, &mut tabs.objects),
+        Tab::Items => items::show(ui, state, &mut tabs.items),
         _ => {
             ui.label("This tab is not available yet.");
         }

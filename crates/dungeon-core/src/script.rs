@@ -3,6 +3,8 @@
 //! A script is a list of [`Action`]s. [`Action::If`] and [`Action::Ask`] hold nested lists,
 //! so a script is a tree. Scripts run in order from the first action.
 
+pub mod talk;
+
 use serde::{Deserialize, Serialize};
 
 use crate::model::Facing;
@@ -186,6 +188,45 @@ pub fn walk<'a>(actions: &'a [Action], mut visit: impl FnMut(&'a Action)) {
                 if !branch.is_empty() {
                     stack.push(branch);
                 }
+            }
+        }
+    }
+}
+
+/// Visit every action of `actions` and of all nested lists, to change them.
+///
+/// Like [`walk`], the walk uses an explicit stack. A list is visited after the action that
+/// holds it, so a visit can replace the nested lists before the walk reaches them.
+pub fn walk_mut(actions: &mut [Action], mut visit: impl FnMut(&mut Action)) {
+    let mut stack: Vec<&mut [Action]> = vec![actions];
+    while let Some(list) = stack.pop() {
+        for action in list {
+            visit(action);
+            match action {
+                Action::If {
+                    then, otherwise, ..
+                } => {
+                    stack.push(otherwise);
+                    stack.push(then);
+                }
+                Action::Ask { yes, no, .. } => {
+                    stack.push(no);
+                    stack.push(yes);
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+impl Cond {
+    /// The condition with every `NOT` wrapper removed, to change it.
+    pub fn base_mut(&mut self) -> &mut Cond {
+        let mut cond = self;
+        loop {
+            match cond {
+                Self::Not(inner) => cond = inner,
+                other => return other,
             }
         }
     }

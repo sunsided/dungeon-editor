@@ -166,6 +166,22 @@ pub fn nearest(palette: &Palette, max: u8, rgb: [u8; 3]) -> u8 {
     (0..slots).min_by_key(|&s| dist(s)).unwrap_or(0)
 }
 
+/// The image as a hit flash shows it: every opaque pixel in the brightest slot.
+#[must_use]
+pub fn flash(img: &Pixels, palette: &Palette) -> Pixels {
+    let c = Pixels::char_of(palette.brightest()).to_string();
+    Pixels(
+        img.0
+            .iter()
+            .map(|r| {
+                r.chars()
+                    .map(|ch| if ch == '.' { ".".to_owned() } else { c.clone() })
+                    .collect()
+            })
+            .collect(),
+    )
+}
+
 /// Whether an RGBA pixel counts as transparent: alpha below 128, or magenta.
 #[must_use]
 pub fn is_clear(px: [u8; 4]) -> bool {
