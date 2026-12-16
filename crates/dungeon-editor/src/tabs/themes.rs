@@ -356,6 +356,23 @@ mod tests {
         assert!(free.is_some());
     }
 
+    /// The wall pool has a free character for every wall up to the fourth.
+    #[test]
+    fn walls_up_to_four_get_free_chars() {
+        let mut t = State::new().project.themes[0].clone();
+        t.walls.truncate(1);
+        while t.walls.len() < 4 {
+            let ch = WALL_POOL
+                .chars()
+                .find(|&c| char_is_free(&t, c).is_ok())
+                .expect("the pool has a free character");
+            let tex = t.walls[0].tex.clone();
+            t.walls.push(Wall { ch, tex });
+        }
+
+        assert_eq!(t.walls.len(), 4);
+    }
+
     /// A blank set has textures of the limit sizes and validates.
     #[test]
     fn blank_set_validates() {
