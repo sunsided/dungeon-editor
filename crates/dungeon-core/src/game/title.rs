@@ -34,14 +34,7 @@ impl Engine<'_> {
     async fn title_screen(&mut self) {
         let title = &self.p.title;
         self.music(&self.p.music.title);
-        self.draw_screen("title");
-        self.palette.clone_from(&title.palette);
-        self.overlay = Some(match title.mode {
-            TitleMode::Logo => Overlay::Logo,
-            TitleMode::Image => Overlay::Image,
-            TitleMode::Picture => Overlay::Picture,
-        });
-
+        self.draw_title();
         self.io.flush();
         if title.mode == TitleMode::Picture {
             self.prompt = super::Prompt::Title;
@@ -125,6 +118,20 @@ impl Engine<'_> {
 }
 
 impl Engine<'_> {
+    /// Draw the title screen: its layout, palette and overlay, and the view at the title
+    /// cell, facing east.
+    pub(super) fn draw_title(&mut self) {
+        let title = &self.p.title;
+        self.draw_screen("title");
+        self.palette.clone_from(&title.palette);
+        self.overlay = Some(match title.mode {
+            TitleMode::Logo => Overlay::Logo,
+            TitleMode::Image => Overlay::Image,
+            TitleMode::Picture => Overlay::Picture,
+        });
+        self.motion = super::Motion::still(Self::camera(title.at, Facing::E));
+    }
+
     /// Draw the ending screen with the hero level, the foes, the gold and the steps.
     pub(super) fn draw_ending_screen(&mut self) {
         self.draw_screen("ending");

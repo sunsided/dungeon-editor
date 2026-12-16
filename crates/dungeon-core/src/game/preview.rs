@@ -16,8 +16,9 @@ const SAMPLE_MESSAGE: &str = "A MESSAGE APPEARS HERE AND WRAPS TO A SECOND LINE"
 /// The sample battle menu.
 const SAMPLE_MENU: [&str; 4] = ["FIGHT", "MAGIC", "ITEM", "RUN"];
 
-/// Draw screen `name` of `p` as the game shows it at the start cell, with sample values in
-/// the message box, the menu and the battle enemy name.
+/// Draw screen `name` of `p` as the game shows it, with sample values in the message box,
+/// the menu and the battle enemy name. The title screen shows the title view; the others
+/// the view at the start cell.
 ///
 /// # Errors
 ///
@@ -53,7 +54,7 @@ impl Engine<'_> {
                 self.draw_ending_screen();
                 self.message(SAMPLE_MESSAGE);
             }
-            "title" => self.draw_screen("title"),
+            "title" => self.draw_title(),
             _ => self.message(SAMPLE_MESSAGE),
         }
     }
@@ -66,7 +67,7 @@ impl Engine<'_> {
             palette: self.palette.clone(),
             lineup: None,
             automap: false,
-            overlay: None,
+            overlay: self.overlay,
             run: Some(self.run.clone()),
             prompt: self.prompt.clone(),
         }
@@ -99,5 +100,29 @@ mod tests {
         let battle = preview(&p, "battle").expect("the sample screens parse");
         let cursor = (0..28).any(|y| (0..32).any(|x| battle.hud.get(x, y) == Tile::Glyph('>')));
         assert!(cursor, "the battle menu shows its cursor");
+    }
+
+    /// A half-edited game gives a preview or an error for every screen, never a panic.
+    #[test]
+    fn broken_games_do_not_panic() {
+        let base = import_upstream_json(SAMPLE).expect("the sample imports");
+        let breaks: [fn(&mut Project); 6] = [
+            |p| p.start.level = "NOWHERE".into(),
+            |p| p.start.x = 250,
+            |p| p.hud.frame.truncate(2),
+            |p| p.monsters.clear(),
+            |p| p.consumables.clear(),
+            |p| p.palettes.clear(),
+        ];
+        for b in breaks {
+            let mut p = base.clone();
+            b(&mut p);
+            for name in SCREEN_NAMES {
+                if let Ok(v) = preview(&p, name) {
+                    let mut out = Vec::new();
+                    crate::render::screen::compose(&p, &v, 0, &mut out);
+                }
+            }
+        }
     }
 }
