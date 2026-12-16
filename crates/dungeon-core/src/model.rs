@@ -10,6 +10,7 @@ mod items;
 mod kinds;
 mod level;
 mod limits;
+mod refs;
 mod theme;
 
 pub use art::{Font, Hud, Palette, Pixels, TRANSPARENT, Texts, Title, TitleMode, scale_channel};
@@ -18,6 +19,7 @@ pub use items::{Consumable, Gains, Gear, Hero, Loot, SpellCost};
 pub use kinds::{Decor, KindRef, Monster, Npc, Prop, Spell, SpellArmor, SpriteSize};
 pub use level::{Event, Level, Placed, Scenery, Shop};
 pub use limits::Limits;
+pub use refs::{FlagUse, ScriptAt};
 pub use theme::{CellKind, Flat, OpenCell, Theme, Wall};
 
 use serde::{Deserialize, Serialize};
@@ -358,16 +360,9 @@ impl Project {
     ///
     /// `visit` receives the action and a short label of the script that holds it.
     pub fn walk_scripts<'a>(&'a self, mut visit: impl FnMut(&'a crate::script::Action, &str)) {
-        for npc in &self.npcs {
-            let label = format!("person {}", npc.id);
-            crate::script::walk(&npc.talk, |a| visit(a, &label));
-        }
-
-        for level in &self.levels {
-            for event in &level.events {
-                let label = format!("{} event {},{}", level.id, event.at.x, event.at.y);
-                crate::script::walk(&event.actions, |a| visit(a, &label));
-            }
+        for (at, actions) in self.scripts() {
+            let label = self.script_label(&at);
+            crate::script::walk(actions, |a| visit(a, &label));
         }
     }
 }

@@ -27,7 +27,13 @@ colour pick, mirror, flip, rotate, wrap-scroll, copy and paste, PNG import match
 palette, PNG export), map characters, floors and ceilings, open cell types, 16-colour
 palettes with east/west shading and a live preview.
 
-Planned: the content forms, audio, and the font, HUD and screens editors. The game has no
+The Monsters, People, Props, Scenery, Items and Game tabs edit the content: sprites (idle
+and attack frames, with the generated hit flash), stats and battle texts, special attacks,
+talk scripts with a conversation simulator and a quest flag overview, merchants, gear,
+consumables and loot, the title screen, story texts, start, hero stats, experience curve
+and spells. Renaming a kind, an item or a flag updates every reference.
+
+Planned: audio, and the font, HUD and screens editors. The game has no
 sound yet.
 
 ## Credits

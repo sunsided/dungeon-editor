@@ -15,7 +15,12 @@ pub enum PreviewKind {
     Wall,
     /// The sky: 3 times side by side.
     Sky,
+    /// A sprite: at 1x and 2x, over the grey of the game's sprite preview.
+    Sprite,
 }
+
+/// The background colour of the sprite preview.
+const SPRITE_BG: [u8; 4] = [0x4a, 0x54, 0x66, 255];
 
 /// The gap between the plain and the shaded wall preview, in pixels.
 const GAP: usize = 4;
@@ -35,6 +40,7 @@ impl PixelUi {
                 tiled(t.pixels, t.palette, t.max, 3, 1, false),
                 1.0,
             ),
+            PreviewKind::Sprite => ("sizes", sprite(t.pixels, t.palette, t.max), 1.0),
         };
 
         let size = egui::vec2(to_f32(image.resolution()[0]), to_f32(image.resolution()[1])) * zoom;
@@ -93,6 +99,37 @@ fn wall(px: &Pixels, palette: &Palette, max: u8) -> egui::ColorImage {
     );
 
     egui::ColorImage::from_rgba_unmultiplied([tw, th], &rgba)
+}
+
+/// The sprite at 1x and 2x side by side, over [`SPRITE_BG`].
+fn sprite(px: &Pixels, palette: &Palette, max: u8) -> egui::ColorImage {
+    let (w, h) = (px.width(), px.height());
+    let (tw, th) = (w * 3 + 3 * GAP, h * 2);
+    let mut out: Vec<u8> = std::iter::repeat_n(SPRITE_BG, tw * th).flatten().collect();
+    let src = paint::to_rgba(px, palette, max);
+    let mut put = |x: usize, y: usize, c: &[u8]| {
+        let o = (y * tw + x) * 4;
+        if c.get(3).is_some_and(|&a| a > 0)
+            && let Some(dst) = out.get_mut(o..o + 4)
+        {
+            dst.copy_from_slice(c);
+        }
+    };
+
+    for y in 0..h {
+        for x in 0..w {
+            let Some(c) = src.get((y * w + x) * 4..(y * w + x) * 4 + 4) else {
+                continue;
+            };
+
+            put(GAP + x, h + y, c);
+            for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                put(w + 2 * GAP + 2 * x + dx, 2 * y + dy, c);
+            }
+        }
+    }
+
+    egui::ColorImage::from_rgba_unmultiplied([tw, th], &out)
 }
 
 /// Copy the image `n.0` by `n.1` times into `out`, a buffer `stride` pixels wide, from the

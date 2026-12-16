@@ -54,7 +54,9 @@ pub fn drag_u16(
 
 /// A one-line text edit that keeps the text UPPERCASE, as the game font has no lowercase.
 pub fn upper_text(ui: &mut egui::Ui, value: &mut String, width: f32) -> egui::Response {
-    let r = ui.add(egui::TextEdit::singleline(value).desired_width(width));
+    // A fixed size: in a grid, `desired_width` alone shrinks to the column of the last frame.
+    let size = egui::vec2(width, ui.spacing().interact_size.y);
+    let r = ui.add_sized(size, egui::TextEdit::singleline(value));
     if r.changed() {
         *value = value.to_uppercase();
     }
