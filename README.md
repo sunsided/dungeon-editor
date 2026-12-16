@@ -38,14 +38,15 @@ on an instrument preset, a bass, a softer echo of the lead and a drum pattern; t
 and the editor's test window play them, with the sound effects. The Music tab edits songs
 as note text and on a piano roll (click to add or remove notes, transpose, pad), picks the
 songs of the game situations and the instruments. The Sounds tab plays, imports (WAV, OGG,
-MP3, FLAC) and exports (WAV) the 8-bit sounds, and designs new ones from up to four layered synth notes.
+MP3, FLAC) and exports (WAV) the 8-bit sounds, and designs new ones from up to four
+layered synth notes.
 
-The Font & HUD tab draws the 7 by 7 glyphs, picks the text, shadow and background
-colours, imports and exports the font as a PNG sheet (16 characters per row in 8 by 8
-cells), and edits the HUD background, frame and arrow tiles (a corner or edge can be
-mirrored to the others). The Screens tab edits the explore, battle, status, ending and
-title layouts as 32 by 28 text grids, lists their problems, and shows each screen as the
-game draws it, with sample values. 
+The Font & HUD tab draws the 7 by 7 glyphs, picks the text and shadow colours, imports and
+exports the font as a PNG sheet (16 characters per row in 8 by 8 cells), and edits the HUD
+background, frame and arrow tiles (a corner or edge can be mirrored to the others). The
+Screens tab edits the explore, battle, status, ending and title layouts as 32 by 28 text
+grids, lists their problems, and shows each screen as the game draws it, with sample
+values.
 
 ## Credits
 
