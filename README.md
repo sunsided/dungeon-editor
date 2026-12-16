@@ -38,9 +38,9 @@ on an instrument preset, a bass, a softer echo of the lead and a drum pattern; t
 and the editor's test window play them, with the sound effects. The Music tab edits songs
 as note text and on a piano roll (click to add or remove notes, transpose, pad), picks the
 songs of the game situations and the instruments. The Sounds tab plays, imports (WAV, OGG,
-MP3, FLAC) and exports (WAV) the 8-bit sounds, and designs new ones from one synth note.
+MP3, FLAC) and exports (WAV) the 8-bit sounds, and designs new ones from up to four layered synth notes.
 
-Planned: the font, HUD and screens editors. 
+Planned: the font, HUD and screens editors.
 
 ## Credits
 

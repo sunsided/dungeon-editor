@@ -1,5 +1,5 @@
 //! The Sounds tab: the engine sounds and custom ones, each an 8-bit sample. A sound comes
-//! from an audio file or from the sound designer, one note of a synth preset.
+//! from an audio file or from the sound designer, which mixes up to four synth notes.
 
 use dungeon_audio::{DESIGN_RATE, decode_file, play_sound, preset_names, render_sound};
 use dungeon_core::model::{Layer, Sound, SoundSynth, free_id};
