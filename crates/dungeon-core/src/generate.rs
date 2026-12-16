@@ -1,12 +1,18 @@
 //! Level map generation with `amaze`.
 //!
-//! A generator fills the inside of a map with floor and wall. The border stays wall, so the
-//! result always passes the border check. Floors use the texture set's "opened doors
-//! become" cell, walls its first wall.
+//! A generator fills a map with floor and wall. The border stays wall, so the result always
+//! passes the border check. Floors use the texture set's "opened doors become" cell, walls
+//! its first wall.
+//!
+//! The cell-based styles ([`Style::Maze`], [`Style::RoomsAndMazes`]) put cells on odd tiles
+//! with walls between them, and fill the whole map. The tile-based styles fill the inside.
 
-use amaze::dungeon::{DungeonType, DungeonWalkGenerator};
-use amaze::generators::RecursiveBacktracker4;
+use amaze::dungeon::rooms_and_mazes::tiles_from_passages;
+use amaze::dungeon::{BspDungeon, DungeonGrid, DungeonType, DungeonWalkGenerator, RoomsAndMazes};
+use amaze::generators::{MazeGenerator, RecursiveBacktracker};
+use amaze::postprocess::braid;
 use amaze::preamble::{GridCoord2D, TileType};
+use amaze::topology::SquareTopology;
 
 use crate::model::{Cell, Theme};
 
@@ -21,18 +27,24 @@ pub enum Style {
     Winding,
     /// Separate rooms joined by corridors.
     Chambers,
-    /// A perfect maze of one-cell corridors.
+    /// A maze of one-cell corridors. [`Params::loops_percent`] opens dead ends into loops.
     Maze,
+    /// Rooms in a maze of corridors, dead ends removed (Bob Nystrom's "Rooms and Mazes").
+    RoomsAndMazes,
+    /// Rooms in the leaves of a binary space partition, joined by corridors.
+    Bsp,
 }
 
 impl Style {
     /// All styles, in menu order.
-    pub const ALL: [Style; 5] = [
+    pub const ALL: [Style; 7] = [
         Style::Caverns,
         Style::Rooms,
         Style::Winding,
         Style::Chambers,
         Style::Maze,
+        Style::RoomsAndMazes,
+        Style::Bsp,
     ];
 
     /// The display name of the style.
@@ -44,7 +56,18 @@ impl Style {
             Self::Winding => "Winding",
             Self::Chambers => "Chambers",
             Self::Maze => "Maze",
+            Self::RoomsAndMazes => "Rooms and mazes",
+            Self::Bsp => "BSP rooms",
         }
+    }
+
+    /// Whether [`Params::fill_percent`] applies: the random-walk styles.
+    #[must_use]
+    pub fn uses_fill(self) -> bool {
+        matches!(
+            self,
+            Self::Caverns | Self::Rooms | Self::Winding | Self::Chambers
+        )
     }
 }
 
@@ -57,6 +80,9 @@ pub struct Params {
     pub seed: u64,
     /// For dungeon styles: the part of the inside that becomes floor, in percent, 5 to 90.
     pub fill_percent: u8,
+    /// For [`Style::Maze`]: the chance that a dead end opens into a loop, in percent, 0 to
+    /// 100. 0 gives a perfect maze, 100 a maze without dead ends.
+    pub loops_percent: u8,
 }
 
 /// A generated map.
@@ -104,73 +130,75 @@ pub fn generate(theme: &Theme, size: u8, params: Params) -> Result<Generated, Ge
         return Err(GenerateError::TooSmall);
     }
 
-    let inner = usize::from(size) - 2;
-    let open = match params.style {
-        Style::Maze => maze_cells(inner, params.seed),
-        dungeon => dungeon_cells(dungeon, inner, params),
-    };
-
-    build(size, &open, wall, floor)
+    let (grid, offset) = tiles(usize::from(size), params);
+    build(size, &grid, offset, wall, floor)
 }
 
-/// The floor mask of the inside, row by row, from a perfect maze.
-///
-/// Maze cell `(x, y)` sits at `(2x, 2y)`; an open passage fills the cell between two cells.
-fn maze_cells(inner: usize, seed: u64) -> Vec<bool> {
-    let cells = inner.div_ceil(2);
-    let maze = RecursiveBacktracker4::new_from_seed(seed).generate(cells, cells);
-    let mut open = vec![false; inner * inner];
-    let mut mark = |x: usize, y: usize| {
-        if x < inner && y < inner {
-            open[y * inner + x] = true;
-        }
-    };
+/// The tiles of `params.style` for a `size` map, and the offset of the grid in the map.
+fn tiles(size: usize, params: Params) -> (DungeonGrid, usize) {
+    let inner = size - 2;
+    let cells = (size - 1) / 2;
+    let seed = params.seed;
+    match params.style {
+        Style::Maze => (maze(cells, params), 0),
+        Style::RoomsAndMazes => (RoomsAndMazes::new(seed).generate(cells, cells), 0),
+        Style::Bsp => (
+            BspDungeon::new(seed)
+                .with_sizes(6, 3)
+                .generate(inner, inner),
+            1,
+        ),
+        walk => (walk_tiles(walk, inner, params), 1),
+    }
+}
 
-    for c in maze.coords() {
-        mark(2 * c.x, 2 * c.y);
-        for n in maze.open_neighbors(c) {
-            mark(c.x + n.x, c.y + n.y);
-        }
+/// A `cells` by `cells` maze, braided by [`Params::loops_percent`], as tiles.
+fn maze(cells: usize, params: Params) -> DungeonGrid {
+    let mut passages =
+        RecursiveBacktracker::new(params.seed).generate(SquareTopology::new(cells, cells));
+    let chance = f64::from(params.loops_percent.min(100)) / 100.0;
+    if chance > 0.0 {
+        braid(&mut passages, chance, params.seed.wrapping_add(1));
     }
 
-    open
+    tiles_from_passages(&passages)
 }
 
-/// The floor mask of the inside, row by row, from a dungeon walk.
-fn dungeon_cells(style: Style, inner: usize, params: Params) -> Vec<bool> {
+/// The tiles of the inside from a dungeon walk.
+fn walk_tiles(style: Style, inner: usize, params: Params) -> DungeonGrid {
     let kind = match style {
         Style::Rooms => DungeonType::Rooms,
         Style::Winding => DungeonType::Winding,
         Style::Chambers => DungeonType::Chambers,
-        Style::Caverns | Style::Maze => DungeonType::Caverns,
+        _ => DungeonType::Caverns,
     };
     let percent = usize::from(params.fill_percent.clamp(5, 90));
     let floors = (inner * inner * percent / 100).max(1);
-    let grid = DungeonWalkGenerator::new_from_seed(kind, params.seed)
+    DungeonWalkGenerator::new_from_seed(kind, params.seed)
         .with_dynamic_resize(false)
-        .generate(inner, inner, floors);
-
-    (0..inner * inner)
-        .map(|i| grid.get(GridCoord2D::new(i % inner, i / inner)) == Some(TileType::Floor))
-        .collect()
+        .generate(inner, inner, floors)
 }
 
-/// Put the inside mask into a map with a wall border.
-fn build(size: u8, open: &[bool], wall: char, floor: char) -> Result<Generated, GenerateError> {
+/// Put the floor tiles of `grid`, shifted by `offset`, into a map with a wall border.
+fn build(
+    size: u8,
+    grid: &DungeonGrid,
+    offset: usize,
+    wall: char,
+    floor: char,
+) -> Result<Generated, GenerateError> {
     let n = usize::from(size);
-    let inner = n - 2;
     let mut map = Vec::with_capacity(n);
     let mut first = None;
 
     for y in 0..n {
         let mut row = String::with_capacity(n);
         for x in 0..n {
-            let inside = x > 0 && y > 0 && x <= inner && y <= inner;
+            let inside = x > 0 && y > 0 && x < n - 1 && y < n - 1;
             let is_floor = inside
-                && open
-                    .get((y - 1) * inner + (x - 1))
-                    .copied()
-                    .unwrap_or(false);
+                && x >= offset
+                && y >= offset
+                && grid.get(GridCoord2D::new(x - offset, y - offset)) == Some(TileType::Floor);
             if is_floor && first.is_none() {
                 first = Some((x, y));
             }
@@ -218,6 +246,7 @@ mod tests {
                 style,
                 seed: 7,
                 fill_percent: 40,
+                loops_percent: 30,
             };
             let g = generate(&theme, 32, params).expect("generation works");
 
