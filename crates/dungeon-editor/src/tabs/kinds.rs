@@ -366,6 +366,7 @@ fn list_buttons<K: Kind>(
 
     if let Some(k) = added {
         state.sel.id = Some(k.id().to_owned());
+        kui.id_edit = None;
         K::all_mut(p).push(k);
         state.commit();
         return;
@@ -375,6 +376,7 @@ fn list_buttons<K: Kind>(
         let users = p.kind_users(k.id());
         if users.is_empty() {
             K::all_mut(p).remove(i);
+            kui.id_edit = None;
             state.sel.id = K::all(p)
                 .get(i.saturating_sub(1))
                 .map(|x| x.id().to_owned());
