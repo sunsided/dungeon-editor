@@ -5,7 +5,7 @@
 //! pointer is up; a fill, a transform, a paste or an import is complete at once.
 
 mod canvas;
-mod png;
+pub mod png;
 mod preview;
 
 use dungeon_core::model::{Palette, Pixels, TRANSPARENT};

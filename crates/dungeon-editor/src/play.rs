@@ -109,21 +109,13 @@ impl PlayWindow {
             player.session.now(),
             &mut self.rgba,
         );
-        let image =
-            egui::ColorImage::from_rgba_unmultiplied([SCREEN_PX_W, SCREEN_PX_H], &self.rgba);
-        let texture = match &mut self.texture {
-            Some(t) => {
-                t.set(image, egui::TextureOptions::NEAREST);
-                t.clone()
-            }
-            None => self
-                .texture
-                .insert(
-                    ui.ctx()
-                        .load_texture("test-play", image, egui::TextureOptions::NEAREST),
-                )
-                .clone(),
-        };
+        let texture = crate::textures::upload(
+            &mut self.texture,
+            ui.ctx(),
+            "test-play",
+            [SCREEN_PX_W, SCREEN_PX_H],
+            &self.rgba,
+        );
 
         #[expect(
             clippy::cast_precision_loss,

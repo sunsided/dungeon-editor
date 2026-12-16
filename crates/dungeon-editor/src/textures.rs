@@ -46,6 +46,27 @@ impl Textures {
     }
 }
 
+/// Put RGBA pixels of `size` into the texture in `slot`: a new texture named `name` on
+/// first use, the same texture after that. Gives the texture.
+pub fn upload(
+    slot: &mut Option<egui::TextureHandle>,
+    ctx: &egui::Context,
+    name: &str,
+    size: [usize; 2],
+    rgba: &[u8],
+) -> egui::TextureHandle {
+    let image = egui::ColorImage::from_rgba_unmultiplied(size, rgba);
+    match slot {
+        Some(t) => {
+            t.set(image, egui::TextureOptions::NEAREST);
+            t.clone()
+        }
+        None => slot
+            .insert(ctx.load_texture(name, image, egui::TextureOptions::NEAREST))
+            .clone(),
+    }
+}
+
 /// The pixels as an egui image. Transparent pixels get alpha 0.
 #[must_use]
 pub fn color_image(pixels: &Pixels, palette: &Palette, max: u8) -> egui::ColorImage {

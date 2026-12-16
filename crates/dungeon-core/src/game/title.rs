@@ -108,11 +108,7 @@ impl Engine<'_> {
 
         self.ending_say(&page(0)).await;
         self.ending_say(&page(1)).await;
-        self.draw_screen("ending");
-        self.field_num('l', u16::from(self.run.stats.level), 2);
-        self.field_num('f', self.run.counters.kills.min(999), 3);
-        self.field_num('g', self.run.stats.gold.min(9999), 4);
-        self.field_num('t', self.run.counters.moves, 5);
+        self.draw_ending_screen();
         self.ending_say(&page(2)).await;
 
         self.motion = super::Motion::still(Self::camera(self.run.at, self.run.face.back()));
@@ -125,5 +121,16 @@ impl Engine<'_> {
         self.overlay = None;
         self.io.emit(Event::Won);
         self.start_menu().await;
+    }
+}
+
+impl Engine<'_> {
+    /// Draw the ending screen with the hero level, the foes, the gold and the steps.
+    pub(super) fn draw_ending_screen(&mut self) {
+        self.draw_screen("ending");
+        self.field_num('l', u16::from(self.run.stats.level), 2);
+        self.field_num('f', self.run.counters.kills.min(999), 3);
+        self.field_num('g', self.run.stats.gold.min(9999), 4);
+        self.field_num('t', self.run.counters.moves, 5);
     }
 }

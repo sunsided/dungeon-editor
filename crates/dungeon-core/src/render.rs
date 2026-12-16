@@ -11,6 +11,7 @@
 //! ```
 
 pub mod screen;
+pub mod sheet;
 mod sprites;
 
 pub use sprites::{Billboard, billboard, billboards_for_level};

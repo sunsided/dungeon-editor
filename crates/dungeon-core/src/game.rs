@@ -21,6 +21,7 @@ mod hud;
 pub mod io;
 mod menus;
 mod play;
+mod preview;
 mod script;
 mod state;
 mod title;
@@ -37,6 +38,7 @@ use crate::render::Camera;
 use crate::screens::{Layout, LayoutError};
 
 pub use play::{Player, read_save, write_save};
+pub use preview::preview;
 pub use state::{Counters, LevelState, Obj, Run, Stats};
 pub use view::{Lineup, Mini, Motion, Overlay, Pose, Prompt, Tile, TileMap, View};
 

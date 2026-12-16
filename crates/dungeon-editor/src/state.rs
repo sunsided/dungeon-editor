@@ -19,6 +19,17 @@ const SETTLE: Duration = Duration::from_millis(400);
 /// The sample game that a new project starts from (MIT, from the upstream editor).
 const SAMPLE: &str = include_str!("../../../tests/fixtures/default.json");
 
+/// The built-in sample game, the source of the defaults of the font, the HUD and the
+/// screens.
+///
+/// # Panics
+///
+/// Never in a correct build: the sample is part of the binary and has a test.
+#[must_use]
+pub fn sample() -> Project {
+    io::import_upstream_json(SAMPLE).expect("the built-in sample imports: tested in dungeon-core")
+}
+
 /// The editor tabs, in tab bar order.
 pub const TABS: [Tab; 13] = [
     Tab::Game,
@@ -103,9 +114,7 @@ impl State {
     /// Never in a correct build: the sample is part of the binary and has a test.
     #[must_use]
     pub fn new() -> Self {
-        let project = io::import_upstream_json(SAMPLE)
-            .expect("the built-in sample imports: tested in dungeon-core");
-        Self::with_project(project, None)
+        Self::with_project(sample(), None)
     }
 
     /// A state for `project`, read from `path` if given.

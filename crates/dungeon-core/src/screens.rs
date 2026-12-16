@@ -14,6 +14,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::Font;
 
+mod edit;
+
+pub use edit::{replace_section, section_rows};
+
 /// The width of a screen in tiles.
 pub const SCREEN_W: usize = 32;
 /// The height of a screen in tiles.
