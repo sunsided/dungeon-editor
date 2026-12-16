@@ -118,6 +118,20 @@ mod tests {
         assert_eq!(project, back);
     }
 
+    /// A sound with designer settings survives the round trip, next to sounds without.
+    #[test]
+    fn designed_sound_round_trips() {
+        let mut project = import_upstream_json(SAMPLE).expect("the sample imports");
+        let layer = crate::model::Layer::new("C64 Bass".into());
+        project.sounds[1].synth = Some(crate::model::SoundSynth {
+            layers: vec![layer.clone(), layer],
+        });
+        let text = to_nova(&project).expect("the project writes");
+        let back = from_nova(&text).expect("the written text reads");
+
+        assert_eq!(project, back);
+    }
+
     /// A newer format version is refused.
     #[test]
     fn newer_version_is_refused() {

@@ -14,7 +14,7 @@ mod refs;
 mod theme;
 
 pub use art::{Font, Hud, Palette, Pixels, TRANSPARENT, Texts, Title, TitleMode, scale_channel};
-pub use audio::{Instrument, MusicRoles, Song, Sound, SoundSynth};
+pub use audio::{Instrument, Layer, MusicRoles, Song, Sound, SoundSynth};
 pub use items::{Consumable, Gains, Gear, Hero, Loot, SpellCost};
 pub use kinds::{Decor, KindRef, Monster, Npc, Prop, Spell, SpellArmor, SpriteSize};
 pub use level::{Event, Level, Placed, Scenery, Shop};
