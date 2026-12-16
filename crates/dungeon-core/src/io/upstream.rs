@@ -355,6 +355,7 @@ fn convert_level(l: RawLevel) -> Result<Level, ImportError> {
 /// Convert an upstream sound.
 fn convert_sound(s: RawSound) -> Sound {
     Sound {
+        synth: None,
         id: s.id,
         priority: s.priority,
         rate: Sound::UPSTREAM_RATE,

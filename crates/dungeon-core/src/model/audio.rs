@@ -14,6 +14,27 @@ pub struct Sound {
     pub rate: u32,
     /// The samples: signed 8-bit mono PCM, base64 encoded.
     pub pcm: String,
+    /// The synth settings that made the samples, if the synth made them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub synth: Option<SoundSynth>,
+}
+
+/// The settings of the sound designer: one note of a synth preset.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SoundSynth {
+    /// The name of a game-toolkit synth preset, such as `C64 Bass`.
+    pub preset: String,
+    /// The MIDI note, 0 to 127.
+    pub note: u8,
+    /// How long the note is held, in milliseconds.
+    pub hold_ms: u16,
+    /// How long the release tail is, in milliseconds.
+    pub release_ms: u16,
+}
+
+impl SoundSynth {
+    /// The longest sound the designer makes, hold and release together, in milliseconds.
+    pub const MAX_MS: u16 = 3000;
 }
 
 impl Sound {
@@ -36,6 +57,33 @@ impl Sound {
             .into_iter()
             .map(|b| f32::from(i8::from_ne_bytes([b])) / 128.0)
             .collect())
+    }
+
+    /// The sound as a WAV file: mono, 8-bit unsigned PCM at [`Sound::rate`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when [`Sound::pcm`] is not valid base64.
+    pub fn to_wav(&self) -> Result<Vec<u8>, base64::DecodeError> {
+        let bytes = base64::engine::general_purpose::STANDARD.decode(&self.pcm)?;
+        // WAV stores 8-bit samples unsigned, centred on 128.
+        let data: Vec<u8> = bytes.iter().map(|&b| b ^ 0x80).collect();
+        let len = u32::try_from(data.len()).unwrap_or(u32::MAX);
+        let mut out = Vec::with_capacity(data.len() + 44);
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&len.saturating_add(36).to_le_bytes());
+        out.extend_from_slice(b"WAVEfmt ");
+        out.extend_from_slice(&16u32.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&self.rate.to_le_bytes());
+        out.extend_from_slice(&self.rate.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&8u16.to_le_bytes());
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&len.to_le_bytes());
+        out.extend_from_slice(&data);
+        Ok(out)
     }
 
     /// Set the samples from floats. Values outside `-1.0..=1.0` are clamped, NaN becomes 0.
@@ -112,6 +160,18 @@ pub struct MusicRoles {
 }
 
 impl MusicRoles {
+    /// The roles as pairs of role name and song id, to change.
+    pub fn entries_mut(&mut self) -> [(&'static str, &mut String); 6] {
+        [
+            ("TITLE", &mut self.title),
+            ("BATTLE", &mut self.battle),
+            ("BOSS", &mut self.boss),
+            ("VICTORY", &mut self.victory),
+            ("GAMEOVER", &mut self.gameover),
+            ("ENDING", &mut self.ending),
+        ]
+    }
+
     /// The roles as pairs of role name and song id.
     #[must_use]
     pub fn entries(&self) -> [(&'static str, &str); 6] {
@@ -138,6 +198,7 @@ mod tests {
             priority: 0,
             rate: Sound::UPSTREAM_RATE,
             pcm: String::new(),
+            synth: None,
         };
         s.set_samples(&[0.0, 0.5, -1.0, 2.0, f32::NAN]);
         let back = s.samples().expect("set_samples writes valid base64");
@@ -147,5 +208,10 @@ mod tests {
         assert!((back[2] + 127.0 / 128.0).abs() < 1e-6);
         assert!((back[3] - 127.0 / 128.0).abs() < 1e-6);
         assert!(back[4].abs() < 1e-6);
+
+        let wav = s.to_wav().expect("set_samples writes valid base64");
+        assert_eq!(wav.len(), 44 + 5);
+        assert_eq!(&wav[..4], b"RIFF");
+        assert_eq!(wav[44], 128, "silence is 128 in unsigned 8-bit WAV");
     }
 }

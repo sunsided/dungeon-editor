@@ -55,7 +55,10 @@ impl Game for EditorApp {
             tabs,
             ..
         } = self;
-        ui.run(&mut ctx.gfx, frame, |ectx| draw(ectx, state, tex, tabs));
+        let audio = &mut ctx.audio;
+        ui.run(&mut ctx.gfx, frame, |ectx| {
+            draw(ectx, state, tex, tabs, audio);
+        });
 
         let title = self.state.title();
         if title != self.title {
@@ -88,7 +91,13 @@ fn initial_state() -> State {
 }
 
 /// Draw the whole editor for one frame.
-fn draw(ctx: &egui::Context, state: &mut State, tex: &mut Textures, tabs: &mut TabsUi) {
+fn draw(
+    ctx: &egui::Context,
+    state: &mut State,
+    tex: &mut Textures,
+    tabs: &mut TabsUi,
+    audio: &mut Option<Audio>,
+) {
     tex.sync(state.generation);
     handle_shortcuts(ctx, state);
 
@@ -99,9 +108,10 @@ fn draw(ctx: &egui::Context, state: &mut State, tex: &mut Textures, tabs: &mut T
             .resizable(true)
             .default_size(110.0)
             .show(ui, |ui| problems::panel(ui, state));
-        egui::CentralPanel::default().show(ui, |ui| tabs::show(ui, state, tex, tabs));
+        egui::CentralPanel::default()
+            .show(ui, |ui| tabs::show(ui, state, tex, tabs, audio.as_mut()));
     });
-    tabs.play.show(ctx);
+    tabs.play.show(ctx, audio.as_mut());
 
     let typing = ctx.input(|i| {
         i.events
