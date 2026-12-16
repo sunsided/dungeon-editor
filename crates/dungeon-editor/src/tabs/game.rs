@@ -53,6 +53,7 @@ pub fn show(ui: &mut egui::Ui, state: &mut State, gui: &mut GameUi) {
 /// The title screen: the mode, the palette, the view cell, and the logo, image or picture.
 fn title(ui: &mut egui::Ui, state: &mut State, gui: &mut GameUi) {
     ui.heading("Title screen");
+    let inner = inner_cells(&state.project);
     let pals: Vec<String> = state
         .project
         .palettes
@@ -80,9 +81,9 @@ fn title(ui: &mut egui::Ui, state: &mut State, gui: &mut GameUi) {
         changed |= id_combo(ui, "title_palette", &mut t.palette, &pals);
         if t.mode != TitleMode::Picture {
             ui.label("The view turns around cell x");
-            changed |= drag_u8(ui, &mut t.at.x, 1..=30).changed();
+            changed |= drag_u8(ui, &mut t.at.x, inner.clone()).changed();
             ui.label("y");
-            changed |= drag_u8(ui, &mut t.at.y, 1..=30).changed();
+            changed |= drag_u8(ui, &mut t.at.y, inner.clone()).changed();
         }
     });
 
@@ -107,6 +108,11 @@ fn ensure_art(t: &mut dungeon_core::model::Title) {
         }
         _ => {}
     }
+}
+
+/// The columns and rows inside the border wall of a map.
+fn inner_cells(p: &dungeon_core::model::Project) -> std::ops::RangeInclusive<u8> {
+    1..=p.limits.map_size.saturating_sub(2).max(1)
 }
 
 /// The two lines of the text logo. An empty second line removes it.
@@ -199,15 +205,16 @@ fn story(ui: &mut egui::Ui, state: &mut State) {
 fn start(ui: &mut egui::Ui, state: &mut State) {
     ui.heading("Start");
     let levels: Vec<String> = state.project.levels.iter().map(|l| l.id.clone()).collect();
+    let inner = inner_cells(&state.project);
     let s = &mut state.project.start;
     let mut changed = false;
     ui.horizontal_wrapped(|ui| {
         ui.label("Level");
         changed |= id_combo(ui, "start_level", &mut s.level, &levels);
         ui.label("x");
-        changed |= drag_u8(ui, &mut s.x, 1..=30).changed();
+        changed |= drag_u8(ui, &mut s.x, inner.clone()).changed();
         ui.label("y");
-        changed |= drag_u8(ui, &mut s.y, 1..=30).changed();
+        changed |= drag_u8(ui, &mut s.y, inner.clone()).changed();
         for (f, label) in [
             (Facing::N, "north"),
             (Facing::E, "east"),

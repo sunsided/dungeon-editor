@@ -209,11 +209,7 @@ fn consumable_name(ui: &mut egui::Ui, state: &mut State, iui: &mut ItemsUi, i: u
         return;
     };
 
-    let mut buf = iui
-        .rename
-        .take()
-        .filter(|(at, _)| *at == i)
-        .and_then(|(_, b)| b);
+    let mut buf = take_buffer(&mut iui.rename, i);
     let new = id_edit(ui, &mut buf, &current);
     if buf.is_some() {
         iui.rename = Some((i, buf));
@@ -231,6 +227,17 @@ fn consumable_name(ui: &mut egui::Ui, state: &mut State, iui: &mut ItemsUi, i: u
     state.project.rename_item(&current, &new);
     iui.status = None;
     state.commit();
+}
+
+/// Take the rename buffer when it belongs to card `i`. The buffer of another card stays.
+fn take_buffer(slot: &mut Option<(usize, Option<String>)>, i: usize) -> Option<String> {
+    match slot.take() {
+        Some((at, b)) if at == i => b,
+        other => {
+            *slot = other;
+            None
+        }
+    }
 }
 
 /// The fields of one consumable, without its name.
@@ -316,4 +323,19 @@ fn loot(ui: &mut egui::Ui, state: &mut State) {
         ui.label("chance to find a");
         id_combo(ui, "loot_item", &mut l.item, &ids);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The cards before the one being renamed do not take its buffer.
+    #[test]
+    fn rename_buffer_stays_with_its_card() {
+        let mut slot = Some((2, Some("ELIX".to_owned())));
+        assert_eq!(take_buffer(&mut slot, 0), None);
+        assert_eq!(take_buffer(&mut slot, 1), None);
+        assert_eq!(take_buffer(&mut slot, 2), Some("ELIX".to_owned()));
+        assert_eq!(slot, None);
+    }
 }
