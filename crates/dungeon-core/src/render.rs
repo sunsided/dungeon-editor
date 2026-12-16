@@ -10,6 +10,7 @@
 //!   C --> D[to_rgba with the palette]
 //! ```
 
+pub mod screen;
 mod sprites;
 
 pub use sprites::{Billboard, billboard, billboards_for_level};

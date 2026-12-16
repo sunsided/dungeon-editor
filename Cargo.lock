@@ -632,6 +632,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dungeon-player"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "dungeon-core",
+ "env_logger",
+ "game-toolkit",
+]
+
+[[package]]
 name = "ecolor"
 version = "0.38.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

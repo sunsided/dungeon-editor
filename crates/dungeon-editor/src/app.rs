@@ -93,7 +93,7 @@ fn draw(ctx: &egui::Context, state: &mut State, tex: &mut Textures, tabs: &mut T
     handle_shortcuts(ctx, state);
 
     ctx.root_ui(|ui| {
-        egui::Panel::top("menu").show(ui, |ui| menu_bar(ui, state));
+        egui::Panel::top("menu").show(ui, |ui| menu_bar(ui, state, tabs));
         egui::Panel::top("tabs").show(ui, |ui| tab_bar(ui, state));
         egui::Panel::bottom("problems")
             .resizable(true)
@@ -101,6 +101,7 @@ fn draw(ctx: &egui::Context, state: &mut State, tex: &mut Textures, tabs: &mut T
             .show(ui, |ui| problems::panel(ui, state));
         egui::CentralPanel::default().show(ui, |ui| tabs::show(ui, state, tex, tabs));
     });
+    tabs.play.show(ctx);
 
     let typing = ctx.input(|i| {
         i.events
@@ -137,8 +138,17 @@ fn handle_shortcuts(ctx: &egui::Context, state: &mut State) {
 }
 
 /// The menu bar: file operations, undo and redo, and the status message.
-fn menu_bar(ui: &mut egui::Ui, state: &mut State) {
+fn menu_bar(ui: &mut egui::Ui, state: &mut State, tabs: &mut TabsUi) {
     egui::MenuBar::new().ui(ui, |ui| {
+        if ui
+            .button("Play")
+            .on_hover_text("Play the game from the title")
+            .clicked()
+        {
+            tabs.play.start(&state.project, None);
+        }
+
+        ui.separator();
         ui.menu_button("File", |ui| {
             if ui.button("New (sample game)").clicked() {
                 state.replace(State::new().project, None);

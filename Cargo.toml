@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/dungeon-core", "crates/dungeon-editor"]
+members = ["crates/dungeon-core", "crates/dungeon-editor", "crates/dungeon-player"]
 
 [workspace.package]
 version = "0.1.0"

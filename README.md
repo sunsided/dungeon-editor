@@ -7,16 +7,23 @@ An editor for small first-person dungeon crawlers, written in Rust on
   validation, reachability (`heuristic-search`), map generation (`amaze`) and a software
   raycaster for the first-person view.
 - `dungeon-editor`: the egui editor. Run `cargo run -p dungeon-editor -- [game.nova | game.json]`.
-  Without a file it opens the sample game.
+  Without a file it opens the sample game. **Play** runs the game from the title, **Test from
+  here** (Levels tab, over the preview) from the preview position.
+- `dungeon-player`: plays a game. Run
+  `cargo run -p dungeon-player -- game.nova [--level ID --at X,Y --face N|E|S|W]`.
+  Keys: arrows walk and turn, Z/Enter use and confirm, X/Esc menu and back, A/D strafe,
+  Tab step mode. Saves go to `game.save.nova` next to the game.
 
 ## Status
 
 Done: core model, import, validation, the Levels tab (map painter, objects, scenery, events
 with a script editor, shop, live 3D preview with arrow-key walking, map generator,
-reachability and path overlays), undo/redo and the problem bar.
+reachability and path overlays), undo/redo and the problem bar. The game engine is a port
+of the original: exploration, events and talk scripts, battles, shop and inn, items, status,
+automap, saves, title and ending. A headless test plays the whole sample quest.
 
-Planned: the player, the pixel and palette editors, the content forms, audio, font, HUD and
-screens.
+Planned: the pixel and palette editors, the content forms, audio, and the font, HUD and
+screens editors. The game has no sound yet.
 
 ## Credits
 

@@ -86,6 +86,8 @@ pub struct LevelsUi {
     generate: generate::Dialog,
     /// The level id being edited, applied when the field loses focus.
     id_edit: Option<String>,
+    /// A test play from this place was asked for.
+    pub test_from: Option<dungeon_core::model::Start>,
 }
 
 impl Default for LevelsUi {
@@ -102,6 +104,7 @@ impl Default for LevelsUi {
             preview: preview::Preview::default(),
             generate: generate::Dialog::default(),
             id_edit: None,
+            test_from: None,
         }
     }
 }

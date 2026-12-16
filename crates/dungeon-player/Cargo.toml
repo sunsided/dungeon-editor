@@ -1,0 +1,18 @@
+[package]
+name = "dungeon-player"
+description = "Plays games made with the dungeon editor, on game-toolkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+dungeon-core.workspace = true
+game-toolkit = { workspace = true }
+anyhow.workspace = true
+env_logger.workspace = true
+
+[lints]
+workspace = true

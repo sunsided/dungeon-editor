@@ -7,6 +7,7 @@
 //! - [`io`]: NOVA load and save, and the import of upstream JSON projects.
 //! - [`validate`]: the checks that the editor shows in its problem bar.
 //! - [`reach`]: cell passability, reachability and paths, on `heuristic-search`.
+//! - [`game`]: the game logic, a port of the original engine, driven by [`game::Session`].
 //! - [`generate`]: level generation with `amaze`.
 //! - [`render`]: the first-person view, a software raycaster.
 //! - [`screens`]: the screen layout grids.
@@ -24,6 +25,7 @@
 //! ```
 #![forbid(unsafe_code)]
 
+pub mod game;
 pub mod generate;
 pub mod io;
 pub mod model;

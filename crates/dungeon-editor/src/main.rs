@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 mod app;
+mod play;
 mod problems;
 mod state;
 mod tabs;

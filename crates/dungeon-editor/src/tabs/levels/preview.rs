@@ -5,7 +5,7 @@
 
 use std::time::Instant;
 
-use dungeon_core::model::{Cell, Facing};
+use dungeon_core::model::{Cell, Facing, Start};
 use dungeon_core::reach::Grid;
 use dungeon_core::render::{Camera, Frame, Scene, VIEW_H, VIEW_W, billboards_for_level, render};
 use game_toolkit::prelude::egui;
@@ -75,23 +75,9 @@ impl Preview {
 
 /// Draw the preview and its controls.
 pub fn show(ui: &mut egui::Ui, state: &State, lui: &mut LevelsUi) {
-    let li = state.sel.level;
     ensure_on_level(state, &mut lui.preview);
 
-    ui.horizontal(|ui| {
-        ui.strong("Preview");
-        let sel = selected_cell(state);
-        if ui
-            .add_enabled(sel.is_some(), egui::Button::new("Stand on selection"))
-            .clicked()
-            && let Some(cell) = sel
-        {
-            let face = lui.preview.position(li).map_or(Facing::N, |p| p.1);
-            lui.preview.place(li, cell, face);
-        }
-
-        ui.label(egui::RichText::new("arrows: walk / turn").weak());
-    });
+    ui.horizontal(|ui| controls(ui, state, lui));
 
     let Some(image) = draw(state, &mut lui.preview) else {
         ui.label("The level cannot be drawn: check its texture set and palette.");
@@ -131,6 +117,38 @@ pub fn show(ui: &mut egui::Ui, state: &State, lui: &mut LevelsUi) {
     if lui.preview.is_moving() {
         ui.ctx().request_repaint();
     }
+}
+
+/// The buttons above the preview: stand on the selection, and test from here.
+fn controls(ui: &mut egui::Ui, state: &State, lui: &mut LevelsUi) {
+    let li = state.sel.level;
+    ui.strong("Preview");
+    let sel = selected_cell(state);
+    if ui
+        .add_enabled(sel.is_some(), egui::Button::new("Stand on selection"))
+        .clicked()
+        && let Some(cell) = sel
+    {
+        let face = lui.preview.position(li).map_or(Facing::N, |p| p.1);
+        lui.preview.place(li, cell, face);
+    }
+
+    if let Some((cell, face)) = lui.preview.position(li)
+        && let Some(level) = state.project.levels.get(li)
+        && ui
+            .button("Test from here")
+            .on_hover_text("Play the game from the preview position")
+            .clicked()
+    {
+        lui.test_from = Some(Start {
+            level: level.id.clone(),
+            x: cell.x,
+            y: cell.y,
+            face,
+        });
+    }
+
+    ui.label(egui::RichText::new("arrows: walk / turn").weak());
 }
 
 /// Put the hero on the level when it is not there yet: at the start, or on the first
