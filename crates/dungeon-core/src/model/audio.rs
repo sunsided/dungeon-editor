@@ -19,22 +19,52 @@ pub struct Sound {
     pub synth: Option<SoundSynth>,
 }
 
-/// The settings of the sound designer: one note of a synth preset.
+/// The settings of the sound designer: up to [`SoundSynth::MAX_LAYERS`] synth notes,
+/// mixed together.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SoundSynth {
+    /// The layers. Never empty in a sound that the designer made.
+    pub layers: Vec<Layer>,
+}
+
+/// One layer of a designed sound: a note of a synth preset.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Layer {
     /// The name of a game-toolkit synth preset, such as `C64 Bass`.
     pub preset: String,
     /// The MIDI note, 0 to 127.
     pub note: u8,
+    /// When the note starts, in milliseconds from the start of the sound.
+    pub delay_ms: u16,
     /// How long the note is held, in milliseconds.
     pub hold_ms: u16,
     /// How long the release tail is, in milliseconds.
     pub release_ms: u16,
+    /// The loudness of the layer in percent, 0 to 100.
+    pub gain: u8,
 }
 
 impl SoundSynth {
-    /// The longest sound the designer makes, hold and release together, in milliseconds.
+    /// The longest sound the designer makes, in milliseconds. Later parts are cut.
     pub const MAX_MS: u16 = 3000;
+
+    /// The most layers of one sound.
+    pub const MAX_LAYERS: usize = 4;
+}
+
+impl Layer {
+    /// A layer with the first preset `preset` and a short high note.
+    #[must_use]
+    pub fn new(preset: String) -> Self {
+        Self {
+            preset,
+            note: 72,
+            delay_ms: 0,
+            hold_ms: 80,
+            release_ms: 200,
+            gain: 100,
+        }
+    }
 }
 
 impl Sound {

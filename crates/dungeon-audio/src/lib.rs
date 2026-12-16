@@ -92,19 +92,53 @@ pub fn song(p: &Project, s: &model::Song) -> Result<Song, String> {
     Ok(out)
 }
 
-/// Render the sound designer's note: mono samples at [`DESIGN_RATE`]. Hold and release
-/// together are cut to [`SoundSynth::MAX_MS`].
+/// The peak of a designed sound after mixing its layers.
+const DESIGN_PEAK: f32 = 0.9;
+
+/// The number of samples at [`DESIGN_RATE`] in `ms` milliseconds.
+fn design_samples(ms: u16) -> usize {
+    usize::try_from(DESIGN_RATE * u32::from(ms) / 1000).unwrap_or(usize::MAX)
+}
+
+/// Render the sound designer's layers: mono samples at [`DESIGN_RATE`], each layer at its
+/// delay and gain, scaled to a fixed peak. The sound is cut at [`SoundSynth::MAX_MS`].
 #[must_use]
 pub fn render_sound(s: &SoundSynth) -> Vec<f32> {
-    let hold = s.hold_ms.min(SoundSynth::MAX_MS);
-    let release = s.release_ms.min(SoundSynth::MAX_MS - hold);
-    let params = synth::preset(&s.preset).unwrap_or_default();
-    Synth::new(DESIGN_RATE).render(
-        params,
-        s.note.min(127),
-        f32::from(hold) / 1000.0,
-        f32::from(release) / 1000.0,
-    )
+    let max = design_samples(SoundSynth::MAX_MS);
+    let mut synth = Synth::new(DESIGN_RATE);
+    let mut out: Vec<f32> = Vec::new();
+    for l in s.layers.iter().take(SoundSynth::MAX_LAYERS) {
+        let start = design_samples(l.delay_ms.min(SoundSynth::MAX_MS));
+        let (hold, release) = (
+            l.hold_ms.min(SoundSynth::MAX_MS),
+            l.release_ms.min(SoundSynth::MAX_MS),
+        );
+        let params = synth::preset(&l.preset).unwrap_or_default();
+        let pcm = synth.render(
+            params,
+            l.note.min(127),
+            f32::from(hold) / 1000.0,
+            f32::from(release) / 1000.0,
+        );
+        let end = start.saturating_add(pcm.len()).min(max);
+        if end > out.len() {
+            out.resize(end, 0.0);
+        }
+
+        let gain = f32::from(l.gain.min(100)) / 100.0;
+        for (o, v) in out.iter_mut().skip(start).zip(&pcm) {
+            *o += v * gain;
+        }
+    }
+
+    let peak = out.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+    if peak > 1e-4 {
+        for v in &mut out {
+            *v *= DESIGN_PEAK / peak;
+        }
+    }
+
+    out
 }
 
 /// Read an audio file (WAV, OGG, MP3 or FLAC) as mono samples and its sample rate. Stereo
@@ -124,6 +158,8 @@ pub fn decode_file(path: &Path) -> Result<(Vec<f32>, u32), String> {
         return Err("the file is larger than 32 MiB".into());
     }
 
+    // shortcut: kira decodes the whole file before the 5 s cut, so a long, highly
+    // compressed file can use much memory; decode in parts with symphonia if that matters.
     let data = kira::sound::static_sound::StaticSoundData::from_cursor(std::io::Cursor::new(bytes))
         .map_err(|e| e.to_string())?;
     let rate = data.sample_rate.max(1);
@@ -279,6 +315,7 @@ impl Drop for Jukebox {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dungeon_core::model::Layer;
 
     /// The sample project.
     fn sample() -> Project {
@@ -309,21 +346,36 @@ mod tests {
         }
     }
 
-    /// The designer renders a note of a preset, cut to the longest sound.
+    /// The designer mixes its layers at their delays, cut to the longest sound.
     #[test]
     fn designer_renders_bounded() {
-        let s = SoundSynth {
-            preset: "C64 Bass".into(),
-            note: 48,
+        let long = |delay_ms| Layer {
+            delay_ms,
             hold_ms: u16::MAX,
             release_ms: u16::MAX,
+            ..Layer::new("C64 Bass".into())
+        };
+        let s = SoundSynth {
+            layers: vec![long(0), long(2500), long(u16::MAX)],
         };
         let pcm = render_sound(&s);
-        let max =
-            usize::try_from(DESIGN_RATE * u32::from(SoundSynth::MAX_MS) / 1000).expect("fits");
 
-        assert_ne!(pcm.len(), 0);
-        assert!(pcm.len() <= max + 1);
-        assert!(pcm.iter().any(|v| v.abs() > 0.01));
+        assert_eq!(pcm.len(), design_samples(SoundSynth::MAX_MS));
+        assert!(pcm.iter().any(|v| v.abs() > 0.5));
+        assert!(pcm.iter().all(|v| v.abs() <= DESIGN_PEAK + 1e-4));
+    }
+
+    /// The instruments of the sample name presets that the synth knows.
+    #[test]
+    fn sample_presets_exist() {
+        let p = sample();
+        for i in &p.instruments {
+            assert!(
+                synth::preset(&i.preset).is_some(),
+                "instrument {}: preset {}",
+                i.id,
+                i.preset
+            );
+        }
     }
 }

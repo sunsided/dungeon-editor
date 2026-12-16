@@ -2,7 +2,7 @@
 //! from an audio file or from the sound designer, one note of a synth preset.
 
 use dungeon_audio::{DESIGN_RATE, decode_file, play_sound, preset_names, render_sound};
-use dungeon_core::model::{Sound, SoundSynth, free_id};
+use dungeon_core::model::{Layer, Sound, SoundSynth, free_id};
 use dungeon_core::music::note_name;
 use game_toolkit::prelude::{Audio, egui};
 
@@ -131,12 +131,7 @@ fn list(ui: &mut egui::Ui, state: &mut State, sui: &mut SoundsUi) {
 fn add_sound(state: &mut State) {
     let p = &mut state.project;
     let id = free_id("SOUND", p.sounds.iter().map(|s| s.id.as_str()));
-    let synth = SoundSynth {
-        preset: preset_names().first().cloned().unwrap_or_default(),
-        note: 72,
-        hold_ms: 80,
-        release_ms: 200,
-    };
+    let synth = new_synth();
     let mut s = Sound {
         id: id.clone(),
         priority: 5,
@@ -327,8 +322,16 @@ fn export(state: &State, i: usize) -> Result<(), String> {
     std::fs::write(&path, wav).map_err(|e| format!("Cannot write {}: {e}", path.display()))
 }
 
-/// The sound designer: a preset, a note, the hold and the release. A change renders the
-/// sound again.
+/// Designer settings with one layer of the first preset.
+fn new_synth() -> SoundSynth {
+    let preset = preset_names().first().cloned().unwrap_or_default();
+    SoundSynth {
+        layers: vec![Layer::new(preset)],
+    }
+}
+
+/// The sound designer: up to four layers, each a note of a synth preset. A change renders
+/// the sound again and plays it.
 fn designer(ui: &mut egui::Ui, state: &mut State, i: usize, audio: Option<&mut Audio>) {
     ui.strong("Sound designer");
     let Some(s) = state.project.sounds.get_mut(i) else {
@@ -338,44 +341,64 @@ fn designer(ui: &mut egui::Ui, state: &mut State, i: usize, audio: Option<&mut A
     let Some(syn) = s.synth.as_mut() else {
         ui.weak("This sound comes from a file.");
         if ui.button("Make it with the synth").clicked() {
-            s.synth = Some(SoundSynth {
-                preset: preset_names().first().cloned().unwrap_or_default(),
-                note: 72,
-                hold_ms: 80,
-                release_ms: 200,
-            });
+            s.synth = Some(new_synth());
             render(state, i, audio);
         }
 
         return;
     };
 
-    if synth_fields(ui, syn) {
+    let mut changed = false;
+    let mut remove = None;
+    let many = syn.layers.len() > 1;
+    for (li, layer) in syn.layers.iter_mut().enumerate() {
+        ui.horizontal(|ui| {
+            ui.label(format!("Layer {}", li + 1));
+            if many && ui.small_button("Remove").clicked() {
+                remove = Some(li);
+            }
+        });
+        changed |= layer_fields(ui, layer, li);
+    }
+
+    if let Some(li) = remove {
+        syn.layers.remove(li);
+        changed = true;
+    }
+
+    if syn.layers.len() < SoundSynth::MAX_LAYERS && ui.button("Add layer").clicked() {
+        let last = syn.layers.last().cloned();
+        syn.layers
+            .push(last.unwrap_or_else(|| Layer::new(String::new())));
+        changed = true;
+    }
+
+    if changed {
         render(state, i, audio);
     }
 }
 
-/// The fields of the designer. Returns whether one changed.
-fn synth_fields(ui: &mut egui::Ui, syn: &mut SoundSynth) -> bool {
+/// The fields of designer layer `li`. Returns whether one changed.
+fn layer_fields(ui: &mut egui::Ui, l: &mut Layer, li: usize) -> bool {
     let presets = preset_names();
+    let max = SoundSynth::MAX_MS;
     let mut changed = false;
-    egui::Grid::new("designer").num_columns(2).show(ui, |ui| {
-        ui.label("Preset");
-        changed |= crate::widgets::id_combo(ui, "sound_preset", &mut syn.preset, &presets);
-        ui.end_row();
-        ui.label("Note");
-        ui.horizontal(|ui| {
-            changed |= done(&ui.add(egui::DragValue::new(&mut syn.note).range(0..=127)));
-            ui.label(note_name(syn.note.min(127)));
-        });
-        ui.end_row();
-        let max = SoundSynth::MAX_MS;
-        ui.label("Hold ms");
-        changed |= done(&ui.add(egui::DragValue::new(&mut syn.hold_ms).range(0..=max)));
-        ui.end_row();
-        ui.label("Release ms");
-        changed |= done(&ui.add(egui::DragValue::new(&mut syn.release_ms).range(0..=max)));
-        ui.end_row();
+    ui.horizontal_wrapped(|ui| {
+        changed |= crate::widgets::id_combo(ui, ("layer_preset", li), &mut l.preset, &presets);
+        ui.label("note");
+        changed |= done(&ui.add(egui::DragValue::new(&mut l.note).range(0..=127)));
+        ui.label(note_name(l.note.min(127)));
+        for (label, v) in [
+            ("delay ms", &mut l.delay_ms),
+            ("hold ms", &mut l.hold_ms),
+            ("release ms", &mut l.release_ms),
+        ] {
+            ui.label(label);
+            changed |= done(&ui.add(egui::DragValue::new(v).range(0..=max)));
+        }
+
+        ui.label("gain %");
+        changed |= done(&ui.add(egui::DragValue::new(&mut l.gain).range(0..=100)));
     });
     changed
 }
