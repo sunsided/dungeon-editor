@@ -8,6 +8,7 @@
 //! - [`validate`]: the checks that the editor shows in its problem bar.
 //! - [`reach`]: cell passability, reachability and paths, on `heuristic-search`.
 //! - [`generate`]: level generation with `amaze`.
+//! - [`render`]: the first-person view, a software raycaster.
 //! - [`screens`]: the screen layout grids.
 //! - [`music`]: song note notation.
 //! - [`undo`]: snapshot undo and redo.
@@ -28,6 +29,7 @@ pub mod io;
 pub mod model;
 pub mod music;
 pub mod reach;
+pub mod render;
 pub mod screens;
 pub mod script;
 pub mod undo;

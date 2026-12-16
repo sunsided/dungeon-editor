@@ -144,10 +144,10 @@ pub enum KindRef<'a> {
     Decor(&'a Decor),
 }
 
-impl KindRef<'_> {
+impl<'a> KindRef<'a> {
     /// The id of the kind.
     #[must_use]
-    pub fn id(&self) -> &str {
+    pub fn id(self) -> &'a str {
         match self {
             Self::Monster(k) => &k.id,
             Self::Prop(k) => &k.id,
@@ -158,7 +158,7 @@ impl KindRef<'_> {
 
     /// The id of the kind's sprite size class.
     #[must_use]
-    pub fn size(&self) -> &str {
+    pub fn size(self) -> &'a str {
         match self {
             Self::Monster(k) => &k.size,
             Self::Prop(k) => &k.size,
@@ -169,7 +169,7 @@ impl KindRef<'_> {
 
     /// The sprite to show on the map. For a monster, the idle sprite.
     #[must_use]
-    pub fn sprite(&self) -> &Pixels {
+    pub fn sprite(self) -> &'a Pixels {
         match self {
             Self::Monster(k) => &k.idle,
             Self::Prop(k) => &k.sprite,
@@ -180,7 +180,7 @@ impl KindRef<'_> {
 
     /// Whether the kind blocks its cell. People always block.
     #[must_use]
-    pub fn blocks(&self) -> bool {
+    pub fn blocks(self) -> bool {
         match self {
             Self::Monster(_) => false,
             Self::Prop(k) => k.blocks,
@@ -191,7 +191,7 @@ impl KindRef<'_> {
 
     /// The editor tab that edits this kind.
     #[must_use]
-    pub fn tab(&self) -> &'static str {
+    pub fn tab(self) -> &'static str {
         match self {
             Self::Monster(_) => "monsters",
             Self::Prop(_) => "props",

@@ -1,0 +1,19 @@
+[package]
+name = "dungeon-editor"
+description = "Editor for first-person dungeon crawlers, on game-toolkit and egui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+dungeon-core.workspace = true
+game-toolkit = { workspace = true, features = ["ui"] }
+anyhow.workspace = true
+rfd.workspace = true
+env_logger.workspace = true
+
+[lints]
+workspace = true

@@ -71,7 +71,7 @@ fn check_kinds(c: &mut Checker<'_>) {
     let max_kinds = c.p.limits.kinds;
 
     c.need(
-        unique(all.iter().map(KindRef::id)),
+        unique(all.iter().map(|k| k.id())),
         || Loc::tab(Tab::Monsters),
         || "monsters, props, people and scenery need different ids".to_owned(),
     );

@@ -176,7 +176,7 @@ fn check_objects(c: &mut Checker<'_>, level: &Level, theme: &Theme) {
                 });
             }
             Some(crate::model::KindRef::Decor(_)) => {
-                c.err(loc(), format!("{at}: scenery must be placed as scenery"))
+                c.err(loc(), format!("{at}: scenery must be placed as scenery"));
             }
             _ => {}
         }

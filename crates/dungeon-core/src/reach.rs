@@ -171,7 +171,11 @@ pub fn solid_cells(project: &Project, level: &Level) -> BTreeSet<Cell> {
 
     objects
         .chain(scenery)
-        .filter(|(kind, _)| project.kind(kind).is_some_and(|k| k.blocks()))
+        .filter(|(kind, _)| {
+            project
+                .kind(kind)
+                .is_some_and(crate::model::KindRef::blocks)
+        })
         .map(|(_, cell)| cell)
         .collect()
 }
