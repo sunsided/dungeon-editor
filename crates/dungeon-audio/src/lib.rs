@@ -2,7 +2,7 @@
 //!
 //! Songs play live: [`song`] turns a project song into a synth [`Song`] with the lead,
 //! bass and echo patches and a drum lane. Sounds are 8-bit samples; the sound designer
-//! renders one synth note into them with [`render_sound`]. [`Jukebox`] reacts to the
+//! mixes up to four synth notes into them with [`render_sound`]. [`Jukebox`] reacts to the
 //! events of a running game, for the player and for the editor's test window.
 #![forbid(unsafe_code)]
 
