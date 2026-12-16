@@ -4,13 +4,14 @@
 //!
 //! Keys: arrows walk and turn, Z or Enter uses and confirms, X or Escape opens the menu and
 //! goes back, A and D step sideways, Tab switches the step mode. The game saves next to the
-//! project file as `<name>.save.nova`.
+//! project file as `<name>.save.nova`. Music and sounds play on the game-toolkit synth.
 #![forbid(unsafe_code)]
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use anyhow::{Context as _, bail};
+use dungeon_audio::Jukebox;
 use dungeon_core::game::{Button, Event, Options, Player, Session, read_save, write_save};
 use dungeon_core::model::{Cell, Facing, Project, Start};
 use dungeon_core::render::screen::{SCREEN_PX_H, SCREEN_PX_W, compose};
@@ -40,6 +41,8 @@ struct PlayerApp {
     texture: Option<TextureId>,
     /// The screen pixels, reused between frames.
     rgba: Vec<u8>,
+    /// The music and sounds.
+    jukebox: Jukebox,
 }
 
 impl Game for PlayerApp {
@@ -61,6 +64,7 @@ impl Game for PlayerApp {
             save_path,
             texture: None,
             rgba: Vec::new(),
+            jukebox: Jukebox::default(),
         })
     }
 
@@ -84,14 +88,21 @@ impl Game for PlayerApp {
         }
     }
 
-    fn update(&mut self, _ctx: &mut Context, dt: f32) {
+    fn update(&mut self, ctx: &mut Context, dt: f32) {
         self.player.update(dt);
         for event in self.player.session.drain_events() {
+            self.jukebox
+                .event(ctx.audio.as_mut(), &self.project, &event);
             if let Event::Save(run) = event
                 && let Err(e) = write_save(&self.save_path, &run)
             {
                 eprintln!("cannot save to {}: {e}", self.save_path.display());
             }
+        }
+
+        self.jukebox.update(ctx.audio.as_mut(), &self.project);
+        if let Some(e) = self.jukebox.error.take() {
+            eprintln!("audio: {e}");
         }
     }
 

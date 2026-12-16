@@ -10,7 +10,8 @@ repository.workspace = true
 
 [dependencies]
 dungeon-core.workspace = true
-game-toolkit = { workspace = true }
+dungeon-audio.workspace = true
+game-toolkit = { workspace = true, features = ["synth"] }
 anyhow.workspace = true
 env_logger.workspace = true
 

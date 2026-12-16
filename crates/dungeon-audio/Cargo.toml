@@ -1,0 +1,16 @@
+[package]
+name = "dungeon-audio"
+description = "Plays the songs and sounds of dungeon editor games on the game-toolkit synth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+dungeon-core.workspace = true
+game-toolkit = { workspace = true, features = ["synth"] }
+
+[lints]
+workspace = true

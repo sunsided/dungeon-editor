@@ -3,10 +3,11 @@
 use std::rc::Rc;
 use std::time::Instant;
 
+use dungeon_audio::Jukebox;
 use dungeon_core::game::{Button, Options, Player, Session};
 use dungeon_core::model::{Project, Start};
 use dungeon_core::render::screen::{SCREEN_PX_H, SCREEN_PX_W, compose};
-use game_toolkit::prelude::egui;
+use game_toolkit::prelude::{Audio, egui};
 
 /// The scale of the game screen in the window.
 const SCALE: f32 = 2.0;
@@ -28,6 +29,8 @@ pub struct PlayWindow {
     error: Option<String>,
     /// The time of the last update.
     last: Option<Instant>,
+    /// The music and sounds of the game.
+    jukebox: Jukebox,
 }
 
 impl PlayWindow {
@@ -41,6 +44,7 @@ impl PlayWindow {
 
         self.open = true;
         self.last = None;
+        self.jukebox.stop();
         match Session::new(Rc::clone(&project), options) {
             Ok(session) => {
                 self.player = Some(Player::new(session));
@@ -55,7 +59,7 @@ impl PlayWindow {
     }
 
     /// Draw the window, if it is open, and run the game.
-    pub fn show(&mut self, ctx: &egui::Context) {
+    pub fn show(&mut self, ctx: &egui::Context, audio: Option<&mut Audio>) {
         if !self.open {
             return;
         }
@@ -64,17 +68,18 @@ impl PlayWindow {
         egui::Window::new("Test play")
             .open(&mut open)
             .resizable(false)
-            .show(ctx, |ui| self.body(ui));
+            .show(ctx, |ui| self.body(ui, audio));
         self.open = open;
 
         if !self.open {
             self.player = None;
             self.texture = None;
+            self.jukebox.stop();
         }
     }
 
     /// The game screen and the key help.
-    fn body(&mut self, ui: &mut egui::Ui) {
+    fn body(&mut self, ui: &mut egui::Ui, mut audio: Option<&mut Audio>) {
         if let Some(e) = &self.error {
             ui.colored_label(egui::Color32::RED, format!("The game cannot start: {e}"));
             return;
@@ -92,7 +97,11 @@ impl PlayWindow {
 
         feed_keys(ui.ctx(), player);
         player.update(dt);
-        player.session.drain_events();
+        for event in player.session.drain_events() {
+            self.jukebox.event(audio.as_deref_mut(), project, &event);
+        }
+
+        self.jukebox.update(audio, project);
 
         compose(
             project,

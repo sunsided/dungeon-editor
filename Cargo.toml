@@ -1,17 +1,18 @@
 [workspace]
 resolver = "3"
-members = ["crates/dungeon-core", "crates/dungeon-editor", "crates/dungeon-player"]
+members = ["crates/dungeon-audio", "crates/dungeon-core", "crates/dungeon-editor", "crates/dungeon-player"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.95"
 license = "MIT"
 authors = ["Markus Mayer"]
 repository = "https://github.com/sunsided/dungeon-editor"
 
 [workspace.dependencies]
 dungeon-core = { path = "crates/dungeon-core" }
+dungeon-audio = { path = "crates/dungeon-audio" }
 amaze = "0.5"
 heuristic-search = "0.5"
 novafile = { version = "0.8", default-features = false, features = ["serde"] }

@@ -33,8 +33,14 @@ talk scripts with a conversation simulator and a quest flag overview, merchants,
 consumables and loot, the title screen, story texts, start, hero stats, experience curve
 and spells. Renaming a kind, an item or a flag updates every reference.
 
-Planned: audio, and the font, HUD and screens editors. The game has no
-sound yet.
+Audio runs on the game-toolkit synth (`dungeon-audio`). Songs become tracker lanes: a lead
+on an instrument preset, a bass, a softer echo of the lead and a drum pattern; the player
+and the editor's test window play them, with the sound effects. The Music tab edits songs
+as note text and on a piano roll (click to add or remove notes, transpose, pad), picks the
+songs of the game situations and the instruments. The Sounds tab plays, imports (WAV, OGG,
+MP3, FLAC) and exports (WAV) the 8-bit sounds, and designs new ones from one synth note.
+
+Planned: the font, HUD and screens editors. 
 
 ## Credits
 

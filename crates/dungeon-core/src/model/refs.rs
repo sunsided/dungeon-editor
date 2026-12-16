@@ -169,6 +169,97 @@ impl Project {
         out
     }
 
+    /// What uses the sound `id`: scripts and consumables, as text for the user.
+    #[must_use]
+    pub fn sound_users(&self, id: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        for (at, actions) in self.scripts() {
+            let mut hit = false;
+            walk(actions, |a| hit |= matches!(a, Action::Sound(s) if s == id));
+            if hit {
+                out.push(self.script_label(&at));
+            }
+        }
+
+        let items = self.consumables.iter().filter(|c| c.sound == id);
+        out.extend(items.map(|c| c.id.clone()));
+        out
+    }
+
+    /// Rename the sound `old` to `new`, with every script and consumable.
+    pub fn rename_sound(&mut self, old: &str, new: &str) {
+        for s in self.sounds.iter_mut().filter(|s| s.id == old) {
+            new.clone_into(&mut s.id);
+        }
+
+        self.for_each_action_mut(|a| {
+            if let Action::Sound(s) = a
+                && s == old
+            {
+                new.clone_into(s);
+            }
+        });
+        for c in self.consumables.iter_mut().filter(|c| c.sound == old) {
+            new.clone_into(&mut c.sound);
+        }
+    }
+
+    /// What plays the song `id`: levels and music roles, as text for the user.
+    #[must_use]
+    pub fn song_users(&self, id: &str) -> Vec<String> {
+        let levels = self
+            .levels
+            .iter()
+            .filter(|l| l.music == id)
+            .map(|l| l.id.clone());
+        let roles = self.music.entries().into_iter().filter(|(_, s)| *s == id);
+        levels
+            .chain(roles.map(|(r, _)| format!("{} music", r.to_lowercase())))
+            .collect()
+    }
+
+    /// Rename the song `old` to `new`, with every level and music role.
+    pub fn rename_song(&mut self, old: &str, new: &str) {
+        for s in self.songs.iter_mut().filter(|s| s.id == old) {
+            new.clone_into(&mut s.id);
+        }
+
+        for l in self.levels.iter_mut().filter(|l| l.music == old) {
+            new.clone_into(&mut l.music);
+        }
+
+        for (_, s) in self.music.entries_mut() {
+            if s == old {
+                new.clone_into(s);
+            }
+        }
+    }
+
+    /// The songs that use the instrument `id` for the lead or the bass.
+    #[must_use]
+    pub fn instrument_users(&self, id: &str) -> Vec<String> {
+        let users = self
+            .songs
+            .iter()
+            .filter(|s| s.lead == id || s.bass_inst == id);
+        users.map(|s| s.id.clone()).collect()
+    }
+
+    /// Rename the instrument `old` to `new`, with every song.
+    pub fn rename_instrument(&mut self, old: &str, new: &str) {
+        for i in self.instruments.iter_mut().filter(|i| i.id == old) {
+            new.clone_into(&mut i.id);
+        }
+
+        for s in &mut self.songs {
+            for slot in [&mut s.lead, &mut s.bass_inst] {
+                if slot == old {
+                    new.clone_into(slot);
+                }
+            }
+        }
+    }
+
     /// Rename the quest flag `old` to `new` in every script.
     pub fn rename_flag(&mut self, old: &str, new: &str) {
         self.for_each_action_mut(|a| match a {
@@ -305,6 +396,30 @@ mod tests {
         p.rename_kind_refs(&id, "BEAST");
         p.monsters[0].id = "BEAST".into();
         assert_eq!(p.kind_users("BEAST"), users);
+        assert_eq!(crate::validate::validate(&p).len(), 0);
+    }
+
+    /// Renaming a sound and a song keeps every reference, and the result validates.
+    #[test]
+    fn rename_audio_everywhere() {
+        let mut p = sample();
+        // The engine sounds keep their ids, so rename a custom one.
+        let mut chime = p.sounds[0].clone();
+        "CHIME".clone_into(&mut chime.id);
+        p.sounds.push(chime);
+        "CHIME".clone_into(&mut p.consumables[0].sound);
+        let sound = "CHIME".to_owned();
+        let song = p.levels[0].music.clone();
+        let inst = p.songs[0].lead.clone();
+        let (su, mu) = (p.sound_users(&sound).len(), p.song_users(&song).len());
+        assert_ne!(mu, 0);
+
+        p.rename_sound(&sound, "THUMP");
+        p.rename_song(&song, "TUNE");
+        p.rename_instrument(&inst, "PIPE");
+        assert_eq!(p.sound_users("THUMP").len(), su);
+        assert_eq!(p.song_users("TUNE").len(), mu);
+        assert_eq!(p.instrument_users(&inst).len(), 0);
         assert_eq!(crate::validate::validate(&p).len(), 0);
     }
 }

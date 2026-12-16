@@ -5,13 +5,15 @@ mod items;
 mod kinds;
 mod levels;
 mod monsters;
+mod music;
 mod npcs;
 mod objects;
 mod palettes;
+mod sounds;
 mod themes;
 
 use dungeon_core::validate::Tab;
-use game_toolkit::prelude::egui;
+use game_toolkit::prelude::{Audio, egui};
 
 use crate::play::PlayWindow;
 use crate::state::State;
@@ -36,6 +38,10 @@ pub struct TabsUi {
     objects: objects::ObjectsUi,
     /// The Items tab.
     items: items::ItemsUi,
+    /// The Sounds tab.
+    sounds: sounds::SoundsUi,
+    /// The Music tab.
+    music: music::MusicUi,
     /// The test play window.
     pub play: PlayWindow,
 }
@@ -53,12 +59,20 @@ pub fn is_available(tab: Tab) -> bool {
             | Tab::Npcs
             | Tab::Decor
             | Tab::Items
+            | Tab::Sounds
+            | Tab::Music
             | Tab::Palettes
     )
 }
 
 /// Draw the active tab.
-pub fn show(ui: &mut egui::Ui, state: &mut State, tex: &mut Textures, tabs: &mut TabsUi) {
+pub fn show(
+    ui: &mut egui::Ui,
+    state: &mut State,
+    tex: &mut Textures,
+    tabs: &mut TabsUi,
+    audio: Option<&mut Audio>,
+) {
     match state.tab {
         Tab::Levels => {
             levels::show(ui, state, tex, &mut tabs.levels);
@@ -79,6 +93,8 @@ pub fn show(ui: &mut egui::Ui, state: &mut State, tex: &mut Textures, tabs: &mut
         Tab::Props => objects::show_props(ui, state, tex, &mut tabs.objects),
         Tab::Decor => objects::show_decor(ui, state, tex, &mut tabs.objects),
         Tab::Items => items::show(ui, state, &mut tabs.items),
+        Tab::Sounds => sounds::show(ui, state, &mut tabs.sounds, audio),
+        Tab::Music => music::show(ui, state, &mut tabs.music, audio),
         _ => {
             ui.label("This tab is not available yet.");
         }
