@@ -12,7 +12,7 @@ mod level;
 mod limits;
 mod theme;
 
-pub use art::{Font, Hud, Palette, Pixels, TRANSPARENT, Texts, Title, TitleMode};
+pub use art::{Font, Hud, Palette, Pixels, TRANSPARENT, Texts, Title, TitleMode, scale_channel};
 pub use audio::{Instrument, MusicRoles, Song, Sound};
 pub use items::{Consumable, Gains, Gear, Hero, Loot, SpellCost};
 pub use kinds::{Decor, KindRef, Monster, Npc, Prop, Spell, SpellArmor, SpriteSize};
@@ -198,7 +198,108 @@ impl Start {
     }
 }
 
+/// An id that starts with the letters of `base` and that `taken` does not hold: `base`
+/// without its trailing digits, then 1, 2, … The search ends after `taken.len() + 1` tries.
+#[must_use]
+pub fn free_id<'a>(base: &str, taken: impl IntoIterator<Item = &'a str>) -> String {
+    let taken: std::collections::BTreeSet<&str> = taken.into_iter().collect();
+    let stem = base.trim_end_matches(|c: char| c.is_ascii_digit());
+    (1..=taken.len() + 1)
+        .map(|n| format!("{stem}{n}"))
+        .find(|id| !taken.contains(id.as_str()))
+        .unwrap_or_else(|| stem.to_owned())
+}
+
 impl Project {
+    /// What uses the palette `id`: level ids, `title` and `HUD`.
+    #[must_use]
+    pub fn palette_users(&self, id: &str) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .levels
+            .iter()
+            .filter(|l| l.palette == id)
+            .map(|l| l.id.clone())
+            .collect();
+        if self.title.palette == id {
+            out.push("title".into());
+        }
+
+        if self.hud_palette == id {
+            out.push("HUD".into());
+        }
+
+        out
+    }
+
+    /// The ids of the levels that use the texture set `id`.
+    #[must_use]
+    pub fn theme_users(&self, id: &str) -> Vec<String> {
+        self.levels
+            .iter()
+            .filter(|l| l.theme == id)
+            .map(|l| l.id.clone())
+            .collect()
+    }
+
+    /// Rename the palette `old` to `new`, with every reference: levels, title and HUD.
+    pub fn rename_palette(&mut self, old: &str, new: &str) {
+        for p in self.palettes.iter_mut().filter(|p| p.id == old) {
+            new.clone_into(&mut p.id);
+        }
+
+        for l in self.levels.iter_mut().filter(|l| l.palette == old) {
+            new.clone_into(&mut l.palette);
+        }
+
+        if self.title.palette == old {
+            new.clone_into(&mut self.title.palette);
+        }
+
+        if self.hud_palette == old {
+            new.clone_into(&mut self.hud_palette);
+        }
+    }
+
+    /// Rename the texture set `old` to `new`, with the levels that use it.
+    pub fn rename_theme(&mut self, old: &str, new: &str) {
+        for t in self.themes.iter_mut().filter(|t| t.id == old) {
+            new.clone_into(&mut t.id);
+        }
+
+        for l in self.levels.iter_mut().filter(|l| l.theme == old) {
+            new.clone_into(&mut l.theme);
+        }
+    }
+
+    /// How many map cells of the levels with the texture set `theme` hold `ch`.
+    #[must_use]
+    pub fn char_use(&self, theme: &str, ch: char) -> usize {
+        self.levels
+            .iter()
+            .filter(|l| l.theme == theme)
+            .flat_map(|l| &l.map)
+            .map(|row| row.chars().filter(|&c| c == ch).count())
+            .sum()
+    }
+
+    /// Replace the map character `old` with `new` on every level with the texture set
+    /// `theme`, and in the set's "opened doors become" cell.
+    pub fn replace_char(&mut self, theme: &str, old: char, new: char) {
+        for l in self.levels.iter_mut().filter(|l| l.theme == theme) {
+            for row in &mut l.map {
+                *row = row.replace(old, new.encode_utf8(&mut [0; 4]));
+            }
+        }
+
+        for t in self
+            .themes
+            .iter_mut()
+            .filter(|t| t.id == theme && t.open_as == old)
+        {
+            t.open_as = new;
+        }
+    }
+
     /// The level with the id `id`.
     #[must_use]
     pub fn level(&self, id: &str) -> Option<&Level> {

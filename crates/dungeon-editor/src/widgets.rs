@@ -1,5 +1,6 @@
 //! Small shared widgets.
 
+pub mod pixel;
 pub mod script;
 
 use game_toolkit::prelude::egui;
@@ -74,4 +75,27 @@ pub fn message_text(ui: &mut egui::Ui, value: &mut String, width: f32) -> egui::
     }
 
     r
+}
+
+/// An id text field that applies on focus loss. `buf` holds the text while the user types,
+/// and empties whenever the field has no focus, so the field always shows `current` then.
+///
+/// Returns the new id when the field loses focus with a non-empty id other than `current`.
+/// The caller checks that the id is free and renames the references.
+pub fn id_edit(ui: &mut egui::Ui, buf: &mut Option<String>, current: &str) -> Option<String> {
+    let text = buf.get_or_insert_with(|| current.to_owned());
+    let r = ui.horizontal(|ui| {
+        ui.label("Id");
+        upper_text(ui, text, 140.0)
+    });
+    if !r.inner.lost_focus() {
+        if !r.inner.has_focus() {
+            *buf = None;
+        }
+
+        return None;
+    }
+
+    let new = buf.take().unwrap_or_default();
+    (!new.is_empty() && new != current).then_some(new)
 }

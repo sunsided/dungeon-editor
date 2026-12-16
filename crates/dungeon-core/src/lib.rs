@@ -10,6 +10,7 @@
 //! - [`game`]: the game logic, a port of the original engine, driven by [`game::Session`].
 //! - [`generate`]: level generation with `amaze`.
 //! - [`render`]: the first-person view, a software raycaster.
+//! - [`paint`]: pixel art tools, transforms and RGBA conversion.
 //! - [`screens`]: the screen layout grids.
 //! - [`music`]: song note notation.
 //! - [`undo`]: snapshot undo and redo.
@@ -30,6 +31,7 @@ pub mod generate;
 pub mod io;
 pub mod model;
 pub mod music;
+pub mod paint;
 pub mod reach;
 pub mod render;
 pub mod screens;

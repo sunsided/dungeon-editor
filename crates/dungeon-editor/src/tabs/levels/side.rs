@@ -6,7 +6,7 @@ use game_toolkit::prelude::egui;
 
 use super::{LevelsUi, blank_level};
 use crate::state::State;
-use crate::widgets::{drag_u16, id_combo, upper_text, with_count};
+use crate::widgets::{drag_u16, id_combo, id_edit, upper_text, with_count};
 
 /// What a level list button asks for.
 #[derive(Clone, Copy)]
@@ -140,14 +140,7 @@ fn apply(state: &mut State, op: ListOp) {
 
 /// An id that starts with `base` and that no level has yet.
 fn free_id(p: &Project, base: &str) -> String {
-    let stem: String = base
-        .trim_end_matches(|c: char| c.is_ascii_digit())
-        .to_owned();
-    let tries = p.levels.len() + 1;
-    (1..=tries)
-        .map(|n| format!("{stem}{n}"))
-        .find(|id| p.level(id).is_none())
-        .unwrap_or(stem)
+    dungeon_core::model::free_id(base, p.levels.iter().map(|l| l.id.as_str()))
 }
 
 /// The settings of the selected level: id, name, texture set, palette and song.
@@ -196,19 +189,11 @@ fn id_field(ui: &mut egui::Ui, state: &mut State, lui: &mut LevelsUi) {
         return;
     };
 
-    let buf = lui.id_edit.get_or_insert_with(|| current.clone());
-    let r = ui.horizontal(|ui| {
-        ui.label("Id");
-        upper_text(ui, buf, 120.0)
-    });
-
-    if r.inner.lost_focus() {
-        let new = buf.clone();
-        lui.id_edit = None;
-        if new != current && !new.is_empty() && state.project.level(&new).is_none() {
-            rename_level(&mut state.project, &current, &new);
-            state.commit();
-        }
+    if let Some(new) = id_edit(ui, &mut lui.id_edit, &current)
+        && state.project.level(&new).is_none()
+    {
+        rename_level(&mut state.project, &current, &new);
+        state.commit();
     }
 }
 

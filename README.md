@@ -22,8 +22,13 @@ reachability and path overlays), undo/redo and the problem bar. The game engine 
 of the original: exploration, events and talk scripts, battles, shop and inn, items, status,
 automap, saves, title and ending. A headless test plays the whole sample quest.
 
-Planned: the pixel and palette editors, the content forms, audio, and the font, HUD and
-screens editors. The game has no sound yet.
+The Texture sets and Palettes tabs have a pixel editor (pencil, line, rectangle, fill,
+colour pick, mirror, flip, rotate, wrap-scroll, copy and paste, PNG import matched to the
+palette, PNG export), map characters, floors and ceilings, open cell types, 16-colour
+palettes with east/west shading and a live preview.
+
+Planned: the content forms, audio, and the font, HUD and screens editors. The game has no
+sound yet.
 
 ## Credits
 

@@ -628,6 +628,7 @@ dependencies = [
  "dungeon-core",
  "env_logger",
  "game-toolkit",
+ "image",
  "rfd",
 ]
 
