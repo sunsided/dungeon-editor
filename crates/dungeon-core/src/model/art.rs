@@ -119,6 +119,44 @@ impl Palette {
         c.map(|v| scale_channel(v, max))
     }
 
+    /// A shading map that gives each slot a darker slot of a similar hue.
+    ///
+    /// A port of the original editor's `autoShade`: the target is the colour at 55 %
+    /// brightness. Only slots with a lower luminance are candidates, and a difference in
+    /// hue counts twice. A slot without a darker candidate keeps itself.
+    #[must_use]
+    pub fn auto_shade(&self) -> Vec<u8> {
+        let lum =
+            |c: [u8; 3]| 0.3 * f64::from(c[0]) + 0.59 * f64::from(c[1]) + 0.11 * f64::from(c[2]);
+        let colors: Vec<[f64; 3]> = self.colors.iter().map(|c| c.map(f64::from)).collect();
+
+        self.colors
+            .iter()
+            .enumerate()
+            .map(|(i, &c)| {
+                let want = c.map(|v| f64::from(v) * 0.55);
+                let mw = want.iter().sum::<f64>() / 3.0;
+                let dist = |d: &[f64; 3]| {
+                    let md = d.iter().sum::<f64>() / 3.0;
+                    (0..3)
+                        .map(|k| {
+                            (d[k] - want[k]).powi(2) + 2.0 * ((d[k] - md) - (want[k] - mw)).powi(2)
+                        })
+                        .sum::<f64>()
+                };
+                let best = self
+                    .colors
+                    .iter()
+                    .zip(&colors)
+                    .enumerate()
+                    .filter(|&(j, (&d, _))| lum(d) < lum(c) || (c == [0, 0, 0] && j == i))
+                    .min_by(|a, b| dist(a.1.1).total_cmp(&dist(b.1.1)))
+                    .map_or(i, |(j, _)| j);
+                u8::try_from(best).unwrap_or(0)
+            })
+            .collect()
+    }
+
     /// The slot that east and west walls show in place of `slot`.
     #[must_use]
     pub fn shaded(&self, slot: u8) -> u8 {
@@ -127,7 +165,8 @@ impl Palette {
 }
 
 /// Scale a channel value of 0 to `max` to 0 to 255, rounded to the nearest value.
-fn scale_channel(v: u8, max: u8) -> u8 {
+#[must_use]
+pub fn scale_channel(v: u8, max: u8) -> u8 {
     if max == 0 {
         return 0;
     }
@@ -229,6 +268,27 @@ mod tests {
         assert_eq!(p.0[1], "3c33");
         assert!(p.is_well_formed(4, 2, true));
         assert!(!p.is_well_formed(4, 2, false));
+    }
+
+    /// Automatic shading maps every slot to a slot that is not brighter.
+    #[test]
+    fn auto_shade_darkens() {
+        let p = crate::io::import_upstream_json(include_str!(
+            "../../../../tests/fixtures/default.json"
+        ))
+        .expect("the sample imports");
+        let lum = |c: [u8; 3]| 3 * u32::from(c[0]) + 6 * u32::from(c[1]) + u32::from(c[2]);
+        for pal in &p.palettes {
+            let shade = pal.auto_shade();
+            assert_eq!(shade.len(), pal.colors.len());
+            for (i, &s) in shade.iter().enumerate() {
+                assert!(
+                    lum(pal.colors[usize::from(s)]) <= lum(pal.colors[i]),
+                    "{}: slot {i}",
+                    pal.id
+                );
+            }
+        }
     }
 
     /// Channel scaling maps the ends of the range to 0 and 255.

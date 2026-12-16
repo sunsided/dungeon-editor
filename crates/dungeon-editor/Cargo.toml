@@ -14,6 +14,7 @@ game-toolkit = { workspace = true, features = ["ui"] }
 anyhow.workspace = true
 rfd.workspace = true
 env_logger.workspace = true
+image.workspace = true
 
 [lints]
 workspace = true

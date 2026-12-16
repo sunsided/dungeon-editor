@@ -1,6 +1,8 @@
 //! The editor tabs.
 
 mod levels;
+mod palettes;
+mod themes;
 
 use dungeon_core::validate::Tab;
 use game_toolkit::prelude::egui;
@@ -14,6 +16,10 @@ use crate::textures::Textures;
 pub struct TabsUi {
     /// The Levels tab.
     levels: levels::LevelsUi,
+    /// The Texture sets tab.
+    themes: themes::ThemesUi,
+    /// The Palettes tab.
+    palettes: palettes::PalettesUi,
     /// The test play window.
     pub play: PlayWindow,
 }
@@ -21,7 +27,7 @@ pub struct TabsUi {
 /// Whether the editor has the tab yet.
 #[must_use]
 pub fn is_available(tab: Tab) -> bool {
-    matches!(tab, Tab::Levels)
+    matches!(tab, Tab::Levels | Tab::Themes | Tab::Palettes)
 }
 
 /// Draw the active tab.
@@ -33,6 +39,8 @@ pub fn show(ui: &mut egui::Ui, state: &mut State, tex: &mut Textures, tabs: &mut
                 tabs.play.start(&state.project, Some(start));
             }
         }
+        Tab::Themes => themes::show(ui, state, tex, &mut tabs.themes),
+        Tab::Palettes => palettes::show(ui, state, tex, &mut tabs.palettes),
         _ => {
             ui.label("This tab is not available yet.");
         }
