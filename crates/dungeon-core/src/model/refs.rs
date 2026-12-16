@@ -263,6 +263,38 @@ mod tests {
         assert_eq!(after.get("NEW_FLAG"), Some(&u));
     }
 
+    /// Item and flag tests inside the branches of a question are renamed too.
+    #[test]
+    fn rename_inside_ask() {
+        use crate::script::{Action, Cond};
+
+        let mut p = sample();
+        let item = p.consumables[0].id.clone();
+        let test = |cond| Action::If {
+            cond,
+            then: vec![],
+            otherwise: vec![],
+        };
+        p.npcs[0].talk = vec![Action::Ask {
+            question: "?".into(),
+            yes: vec![test(Cond::Item {
+                id: item.clone(),
+                count: 1,
+            })],
+            no: vec![test(Cond::Flag("OLD_FLAG".into()))],
+        }];
+        p.rename_item(&item, "NEWITEM");
+        p.rename_flag("OLD_FLAG", "NEW_FLAG");
+
+        let Action::Ask { yes, no, .. } = &p.npcs[0].talk[0] else {
+            panic!("the talk starts with the question");
+        };
+        assert!(
+            matches!(&yes[0], Action::If { cond: Cond::Item { id, .. }, .. } if id == "NEWITEM")
+        );
+        assert!(matches!(&no[0], Action::If { cond: Cond::Flag(f), .. } if f == "NEW_FLAG"));
+    }
+
     /// Renaming a kind moves every placement.
     #[test]
     fn rename_kind_refs() {
