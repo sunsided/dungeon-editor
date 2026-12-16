@@ -14,6 +14,24 @@ An editor for small first-person dungeon crawlers, written in Rust on
   Keys: arrows walk and turn, Z/Enter use and confirm, X/Esc menu and back, A/D strafe,
   Tab step mode. Saves go to `game.save.nova` next to the game.
 
+## Screenshots
+
+![Levels: map painter, reachability overlay and live 3D preview](docs/screenshots/levels.png)
+
+![Texture sets: pixel editor with tiled and shaded preview](docs/screenshots/themes.png)
+
+![Monsters: stats, battle texts and sprite frames](docs/screenshots/monsters.png)
+
+![People: talk script and conversation simulator](docs/screenshots/npcs.png)
+
+![Music: songs, instruments and piano roll](docs/screenshots/music.png)
+
+![Sounds: waveform, import, export and sound designer](docs/screenshots/sounds.png)
+
+![Font & HUD: glyphs, font sheet and HUD tiles](docs/screenshots/font.png)
+
+![Screens: layout grid and the game-drawn preview](docs/screenshots/screens.png)
+
 ## Status
 
 Done: core model, import, validation, the Levels tab (map painter, objects, scenery, events
