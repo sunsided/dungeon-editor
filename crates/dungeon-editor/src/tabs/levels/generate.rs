@@ -26,6 +26,7 @@ impl Default for Dialog {
                 style: Style::Rooms,
                 seed: 1,
                 fill_percent: 40,
+                loops_percent: 30,
             },
             move_start: true,
             error: None,
@@ -64,12 +65,16 @@ fn body(ui: &mut egui::Ui, state: &mut State, dialog: &mut Dialog) {
             }
         });
         ui.end_row();
-        ui.label("Floor %");
-        ui.add_enabled(
-            dialog.params.style != Style::Maze,
-            egui::Slider::new(&mut dialog.params.fill_percent, 5..=90),
-        );
-        ui.end_row();
+        if dialog.params.style.uses_fill() {
+            ui.label("Floor %");
+            ui.add(egui::Slider::new(&mut dialog.params.fill_percent, 5..=90));
+            ui.end_row();
+        } else if dialog.params.style == Style::Maze {
+            ui.label("Loops %");
+            ui.add(egui::Slider::new(&mut dialog.params.loops_percent, 0..=100))
+                .on_hover_text("The chance that a dead end opens into a loop");
+            ui.end_row();
+        }
     });
     ui.checkbox(
         &mut dialog.move_start,
